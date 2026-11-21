@@ -90,6 +90,42 @@ namespace YelG.BLL.Tests.Integration
             await Assert.ThrowsAsync<ForbiddenException>(() => reviewer.Companies.SetArchivedAsync(ids[0], true));
         }
 
+        // ---------------- resetting a staff user's password ----------------
+
+        [LocalDbFact]
+        public async Task An_admin_resets_a_users_password_to_a_temporary_one_and_lifts_the_lockout()
+        {
+            const string temporary = "reset-pass7";
+            await using (var admin = _db.AsAdmin())
+            {
+                // the account was locked by failed attempts
+                var manager = AccountServiceTests.Users(admin.Context);
+                var locked = (await manager.FindByIdAsync(_db.InactiveId.ToString()))!;
+                await manager.SetLockoutEndDateAsync(locked, DateTimeOffset.UtcNow.AddHours(1));
+
+                await Assert.ThrowsAsync<BusinessRuleException>(() => admin.Users.ResetPasswordAsync(_db.InactiveId, ""));
+                await Assert.ThrowsAsync<BusinessRuleException>(() => admin.Users.ResetPasswordAsync(_db.InactiveId, "short"));     // the password rules apply
+                await Assert.ThrowsAsync<BusinessRuleException>(() => admin.Users.ResetPasswordAsync(_db.AdminId, temporary));     // not one's own
+                await Assert.ThrowsAsync<NotFoundException>(() => admin.Users.ResetPasswordAsync(long.MaxValue, temporary));
+
+                await admin.Users.ResetPasswordAsync(_db.InactiveId, temporary);
+            }
+
+            await using (var check = _db.AsAdmin())
+            {
+                var manager = AccountServiceTests.Users(check.Context);
+                var user = (await manager.FindByIdAsync(_db.InactiveId.ToString()))!;
+                Assert.True(await manager.CheckPasswordAsync(user, temporary));
+                Assert.True(user.MustChangePassword);                      // they choose their own at the next sign-in
+                Assert.False(await manager.IsLockedOutAsync(user));
+                Assert.True(await check.Context.ActivityLogs.AnyAsync(l => l.Action == "PASSWORD_RESET" && l.UserId == _db.AdminId));
+                Assert.False(await check.Context.ActivityLogs.AnyAsync(l => l.Details.Contains(temporary)));   // never in the log
+            }
+
+            await using var reviewer = _db.AsReviewer();
+            await Assert.ThrowsAsync<ForbiddenException>(() => reviewer.Users.ResetPasswordAsync(_db.InactiveId, temporary));
+        }
+
         // ---------------- the client's own accounts and portal ----------------
 
         [LocalDbFact]

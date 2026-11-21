@@ -76,6 +76,7 @@ namespace YelG.BLL.Common
 
             new("USER_CREATE", "إضافة مستخدم", Users),
             new("USER_UPDATE", "تعديل مستخدم", Users),
+            new("PASSWORD_RESET", "إعادة تعيين كلمة مرور", Users),
             new("PASSWORD_CHANGED", "تغيير كلمة المرور", Users),
             new("PASSWORD_CHANGE_FAILED", "محاولة تغيير كلمة مرور فاشلة", Users),
 

@@ -110,6 +110,27 @@ namespace YelG.BLL.Services.Users
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
+        public async Task ResetPasswordAsync(long userId, string? newPassword, CancellationToken ct = default)
+        {
+            var adminId = _currentUser.RequireAdmin();
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new NotFoundException("المستخدم المطلوب غير موجود.");
+            if (user.CompanyId is not null)
+                throw new BusinessRuleException("هذا حساب عميل؛ كلمة مروره تُعاد من ملف شركته (تبويب «مستخدمو العميل»).");
+            if (user.Id == adminId)
+                throw new BusinessRuleException("لتغيير كلمة مرورك أنتِ استخدمي «تغيير كلمة المرور» أسفل القائمة.");
+            if (string.IsNullOrEmpty(newPassword)) throw new BusinessRuleException("أدخلي كلمة المرور المؤقتة الجديدة.");
+
+            user.MustChangePassword = true;   // a password the admin set is temporary
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            Check(await _userManager.ResetPasswordAsync(user, token, newPassword));   // also changes the security stamp: open sessions end
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            await _userManager.ResetAccessFailedCountAsync(user);
+
+            _log.Add("PASSWORD_RESET", $"إعادة تعيين كلمة مرور المستخدم: {user.UserName}");
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
         private static void Check(IdentityResult result) => IdentityErrors.ThrowIfFailed(result);
     }
 }

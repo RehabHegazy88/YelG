@@ -36,6 +36,19 @@ namespace YelG.AdminPortal.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpPost]
+        public async Task<IActionResult> ResetPassword(long id, string? password, string? confirm, CancellationToken ct)
+        {
+            if (password != confirm)
+            {
+                TempData[Alerts.Error] = "كلمتا المرور غير متطابقتين. لم يتغير شيء.";
+                return RedirectToAction(nameof(Index));
+            }
+            await _users.ResetPasswordAsync(id, password, ct);
+            TempData[Alerts.Success] = "أُعيد تعيين كلمة المرور. أبلغي المستخدم بها؛ سيُطلب منه تغييرها عند أول دخول، وجلساته المفتوحة ستنتهي.";
+            return RedirectToAction(nameof(Index));
+        }
+
         private static SaveUserRequest ToRequest(UserForm form) =>
             new(form.UserName, form.DisplayName, form.IsAdmin, form.IsActive, form.Password);
     }
