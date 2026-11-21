@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using YelG.DAL.Access.Data;
+using YelG.Model.Ai;
 using YelG.Model.Audit;
 using YelG.Model.Auth;
 using YelG.Model.Companies;
@@ -47,6 +48,11 @@ namespace YelG.DAL.Data
         public DbSet<AnswerRule> AnswerRules => Set<AnswerRule>();
         public DbSet<ScopeItem> ScopeItems => Set<ScopeItem>();
         public DbSet<PricingSettings> PricingSettings => Set<PricingSettings>();
+
+        // AI module: editable prompts, a log of every call, and the tasks it suggests for a scope of work
+        public DbSet<PromptTemplate> PromptTemplates => Set<PromptTemplate>();
+        public DbSet<PromptRun> PromptRuns => Set<PromptRun>();
+        public DbSet<ScopeSuggestion> ScopeSuggestions => Set<ScopeSuggestion>();
 
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 

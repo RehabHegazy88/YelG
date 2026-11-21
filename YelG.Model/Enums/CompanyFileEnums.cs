@@ -25,3 +25,22 @@ namespace YelG.Model.Enums
         Yelg = 1
     }
 }
+
+namespace YelG.Model.Enums
+{
+    public enum PromptRunStatus
+    {
+        Succeeded = 0,
+        Failed = 1,
+
+        /// <summary>The model declined the request.</summary>
+        Refused = 2
+    }
+
+    public enum ScopeSuggestionStatus
+    {
+        Suggested = 0,
+        Accepted = 1,
+        Dismissed = 2
+    }
+}

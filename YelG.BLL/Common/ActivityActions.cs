@@ -13,11 +13,12 @@ namespace YelG.BLL.Common
         public const string TaskLibrary = "مكتبة المهام";
         public const string Users = "المستخدمون";
         public const string Exports = "التصدير";
+        public const string Ai = "الذكاء الاصطناعي";
         public const string System = "النظام";
 
         public static IReadOnlyList<string> Groups { get; } = new[]
         {
-            Login, Evaluations, Companies, Scope, QuestionBank, TaskLibrary, Users, Exports, System
+            Login, Evaluations, Companies, Scope, QuestionBank, TaskLibrary, Users, Exports, Ai, System
         };
 
         public static IReadOnlyList<ActionInfo> All { get; } = new ActionInfo[]
@@ -73,6 +74,10 @@ namespace YelG.BLL.Common
             new("PASSWORD_CHANGE_FAILED", "محاولة تغيير كلمة مرور فاشلة", Users),
 
             new("EXPORT_EXCEL", "تصدير Excel", Exports),
+
+            new("PROMPT_TEMPLATE_UPDATE", "تعديل قالب", Ai),
+            new("AI_SCOPE_SUGGESTED", "طلب توصيات لنطاق العمل", Ai),
+            new("AI_SCOPE_DECIDED", "قرار في توصية", Ai),
 
             new("SYSTEM_SETUP", "تهيئة النظام", System),               // old system
             new("LEGACY_IMPORT", "استيراد بيانات النظام القديم", System)

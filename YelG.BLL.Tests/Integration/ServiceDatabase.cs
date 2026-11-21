@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using YelG.BLL.Repository;
+using YelG.BLL.Repository.Ai;
 using YelG.BLL.Repository.Audit;
 using YelG.BLL.Repository.Companies;
 using YelG.BLL.Repository.Evaluations;
 using YelG.BLL.Repository.QuestionBank;
 using YelG.BLL.Repository.Scope;
 using YelG.BLL.Repository.Users;
+using YelG.BLL.Services.Ai;
 using YelG.BLL.Services.Audit;
 using YelG.BLL.Services.Companies;
 using YelG.BLL.Services.Evaluations;
@@ -89,6 +91,9 @@ namespace YelG.BLL.Tests.Integration
         public MemoryFileStore Files { get; } = new();
         public RecordingMailer Mailer { get; } = new();
 
+        /// <summary>Stands in for Claude: answers with whatever the test set, and keeps what it was sent.</summary>
+        public ScriptedAiClient Ai { get; } = new();
+
         public Session AsAdmin() => new(this, new TestUser(AdminId, true));
 
         public Session AsReviewer() => new(this, new TestUser(ReviewerId, false));
@@ -135,6 +140,22 @@ namespace YelG.BLL.Tests.Integration
         }
     }
 
+    public sealed class ScriptedAiClient : IAiClient
+    {
+        public bool IsConfigured { get; set; } = true;
+
+        /// <summary>Given the request, the answer to return (or an exception to throw).</summary>
+        public Func<AiJsonRequest, AiJsonResult> Answer { get; set; } = _ => new AiJsonResult("{\"suggestions\":[]}", false, "test-model", 10, 5);
+
+        public List<AiJsonRequest> Requests { get; } = new();
+
+        public Task<AiJsonResult> CompleteJsonAsync(AiJsonRequest request, CancellationToken ct = default)
+        {
+            lock (Requests) Requests.Add(request);
+            return Task.FromResult(Answer(request));
+        }
+    }
+
     public sealed class RecordingMailer : IMinutesMailer
     {
         public bool IsConfigured { get; set; } = true;
@@ -172,10 +193,15 @@ namespace YelG.BLL.Tests.Integration
             TaskLibrary = new TaskLibraryAdminService(new ScopeRepository(Context), questionBank, log, unitOfWork, user, clock);
             Exports = new ExcelExportService(evaluations, questionBank, new ScopeRepository(Context), log, new UserRepository(Context), unitOfWork, user, clock);
             ActivityLog = new ActivityLogService(log, new UserRepository(Context), user, clock);
+            Prompts = new PromptService(new PromptRepository(Context), database.Ai, log, unitOfWork, user, clock);
+            Advisor = new ScopeAdvisorService(Prompts, new PromptRepository(Context), Evaluations, new QuestionBankService(questionBank),
+                Scope, log, unitOfWork, user, clock);
             CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
         }
 
         public ICompanyFileService CompanyFiles { get; }
+        public IPromptService Prompts { get; }
+        public IScopeAdvisorService Advisor { get; }
 
         public ITaskLibraryAdminService TaskLibrary { get; }
 

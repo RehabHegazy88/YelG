@@ -46,6 +46,10 @@ builder.Services.AddSingleton<YelG.BLL.Services.Companies.ICompanyFileStore, Fol
 builder.Services.AddSingleton(builder.Configuration.GetSection("Smtp").Get<SmtpOptions>() ?? new SmtpOptions());
 builder.Services.AddSingleton<YelG.BLL.Services.Companies.IMinutesMailer, SmtpMinutesMailer>();
 
+// The AI module's provider (Claude). Without "Ai:ApiKey" the AI features stay off and say so.
+builder.Services.AddSingleton(builder.Configuration.GetSection("Ai").Get<AiOptions>() ?? new AiOptions());
+builder.Services.AddSingleton<YelG.BLL.Services.Ai.IAiClient, AnthropicAiClient>();
+
 // Failed sign-ins per user name and per IP (see LoginThrottle); limits can be tuned in "LoginThrottle".
 builder.Services.AddSingleton(builder.Configuration.GetSection("LoginThrottle").Get<LoginThrottleOptions>() ?? new LoginThrottleOptions());
 builder.Services.AddSingleton<LoginThrottle>();

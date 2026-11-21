@@ -1,0 +1,99 @@
+@model PromptsViewModel
+@{
+    ViewData["Title"] = "قوالب الذكاء الاصطناعي";
+    string RunCss(PromptRunStatus s) => s switch { PromptRunStatus.Succeeded => "status ok", PromptRunStatus.Refused => "status wait", _ => "status back" };
+    string RunLabel(PromptRunStatus s) => s switch { PromptRunStatus.Succeeded => "تم", PromptRunStatus.Refused => "لم يُجب", _ => "فشل" };
+}
+<div>
+    <h2 class="page-title">قوالب الذكاء الاصطناعي</h2>
+    <p class="lead-text">كل خاصية تستخدم الذكاء الاصطناعي لها قالب: دور النموذج، ثم التعليمات. النظام يضيف بيانات الحالة (مثل إجابات التقييم) بعد التعليمات تلقائيًا. عدّلي الصياغة هنا ليتغير أسلوب التوصيات دون تعديل في النظام.</p>
+</div>
+
+@if (!Model.IsAvailable)
+{
+    <div class="notice warn"><b>الخدمة غير مفعّلة</b><span>لم يُضبط مفتاح خدمة الذكاء الاصطناعي (Ai:ApiKey) في إعدادات الخادم. يمكنك تجهيز القوالب الآن؛ تعمل الخصائص فور ضبط المفتاح.</span></div>
+}
+
+@foreach (var t in Model.Templates)
+{
+    <section class="panel mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
+            <div>
+                <span class="chip">@t.Module</span>
+                <h3 class="h5 mb-1 mt-2">@t.Title</h3>
+                <p class="small text-secondary mb-0">@t.Description</p>
+            </div>
+            <div class="d-flex gap-1 flex-wrap">
+                <span class="status @(t.IsActive ? "ok" : "back")">@(t.IsActive ? "مفعّل" : "موقوف")</span>
+                @if (t.IsChanged) { <span class="status wait">معدَّل عن النص الأصلي</span> }
+            </div>
+        </div>
+        <form asp-action="Save" asp-route-key="@t.Key" method="post">
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="sys-@t.Key">دور النموذج</label>
+                <textarea class="form-control" id="sys-@t.Key" name="SystemPrompt" rows="4" maxlength="4000" required>@t.SystemPrompt</textarea>
+                <div class="small text-secondary mt-1">من هو النموذج، ولمن يكتب، وبأي أسلوب.</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="ins-@t.Key">التعليمات</label>
+                <textarea class="form-control" id="ins-@t.Key" name="Instructions" rows="11" maxlength="8000" required>@t.Instructions</textarea>
+                <div class="small text-secondary mt-1">المطلوب والقواعد. شكل الرد (الحقول) ثابت في النظام ولا يُكتب هنا.</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="act-@t.Key" name="IsActive" value="true" checked="@t.IsActive" />
+                    <label class="form-check-label" for="act-@t.Key">القالب مفعّل</label>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="small text-secondary">آخر تعديل: <span class="num">@Labels.Date(t.UpdatedAt)</span></span>
+                    <button type="submit" class="btn btn-primary">حفظ القالب</button>
+                </div>
+            </div>
+        </form>
+        @if (t.IsChanged)
+        {
+            <form asp-action="Reset" asp-route-key="@t.Key" method="post" class="mt-2" data-confirm="إعادة القالب إلى النص الأصلي؟ يُفقد التعديل الحالي.">
+                <button type="submit" class="btn btn-ghost btn-sm">إعادة النص الأصلي</button>
+            </form>
+        }
+    </section>
+}
+
+<h3 class="h5 mb-2">آخر الطلبات</h3>
+<p class="small text-secondary">كل طلب للنموذج يُسجَّل هنا: من طلبه، وعلى ماذا، وكم استهلك. لا تُحفظ البيانات المرسلة نفسها.</p>
+@if (Model.Runs.Count == 0)
+{
+    <div class="empty">لا توجد طلبات بعد.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead><tr><th>الوقت</th><th>القالب</th><th>على</th><th>المستخدم</th><th>النتيجة</th><th>النموذج</th><th>tokens دخول / خروج</th><th>المدة</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Runs)
+                {
+                    <tr>
+                        <td class="num text-nowrap">@Labels.Date(r.StartedAt)</td>
+                        <td>@r.TemplateTitle</td>
+                        <td>
+                            @if (r.EntityType == "Evaluation")
+                            {
+                                <a asp-controller="Scope" asp-action="Index" asp-route-id="@r.EntityId">تقييم #@r.EntityId</a>
+                            }
+                            else
+                            {
+                                <span>@r.EntityType #@r.EntityId</span>
+                            }
+                        </td>
+                        <td>@r.UserName</td>
+                        <td><span class="@RunCss(r.Status)" title="@r.Error">@RunLabel(r.Status)</span></td>
+                        <td class="num" dir="ltr">@(r.Model.Length > 0 ? r.Model : "—")</td>
+                        <td class="num">@r.InputTokens.ToString("#,0") / @r.OutputTokens.ToString("#,0")</td>
+                        <td class="num">@((r.DurationMs / 1000d).ToString("0.0")) ث</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

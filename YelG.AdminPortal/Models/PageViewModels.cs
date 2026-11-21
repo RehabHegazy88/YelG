@@ -16,7 +16,18 @@ namespace YelG.AdminPortal.Models
     public sealed record QuestionBankPageViewModel(QuestionBankOverview Overview, QuestionBankEditor Editor);
 
     /// <param name="Price">First-year price, or null while rates are missing or some task has no hours.</param>
-    public sealed record ScopePageViewModel(EvaluationDetails Evaluation, ScopeResult Scope, bool CanEdit, decimal? Price);
+    /// <param name="Suggestions">Tasks the AI module suggests adding; decided by Admins, never changing the generated tasks.</param>
+    public sealed record ScopePageViewModel(EvaluationDetails Evaluation, ScopeResult Scope, bool CanEdit, decimal? Price,
+        ScopeSuggestions Suggestions);
+
+    public sealed record PromptsViewModel(IReadOnlyList<PromptTemplateItem> Templates, IReadOnlyList<PromptRunItem> Runs, bool IsAvailable);
+
+    public sealed class PromptForm
+    {
+        public string? SystemPrompt { get; set; }
+        public string? Instructions { get; set; }
+        public bool IsActive { get; set; }
+    }
 
     /// <summary>Posted by the company forms (create / edit / reviewers).</summary>
     public sealed class CompanyForm

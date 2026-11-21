@@ -103,6 +103,133 @@ else if (!Model.CanEdit)
     }
 </section>
 
+@* ---------- AI module: suggested extra tasks (never change the generated tasks above) ---------- *@
+@{
+    var ai = Model.Suggestions;
+    var waiting = ai.Items.Where(s => s.Status == ScopeSuggestionStatus.Suggested).ToList();
+    var accepted = ai.Items.Where(s => s.Status == ScopeSuggestionStatus.Accepted).ToList();
+    var dismissed = ai.Items.Where(s => s.Status == ScopeSuggestionStatus.Dismissed).ToList();
+}
+<section id="ai" class="panel ai-panel mb-4">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div>
+            <span class="chip ai-chip">الذكاء الاصطناعي</span>
+            <h3 class="h5 mt-2 mb-1">توصيات بمهام إضافية</h3>
+            <p class="small text-secondary mb-0">يقرأ النموذج إجابات التقييم ونتيجته والمهام أعلاه، ويقترح ما لم تغطِّه القواعد. المهام المولَّدة من التقييم لا تُحذف ولا تتغير، والتوصية لا تدخل النطاق إلا بقبولك.</p>
+        </div>
+        @if (ai.CanRun && ai.IsAvailable)
+        {
+            <form asp-action="Suggest" asp-route-id="@e.Id" method="post" data-busy="جارٍ تحليل التقييم…"
+                  data-confirm="@(waiting.Count > 0 ? "سيُستبدل ما لم يُحسم من التوصيات الحالية بتوصيات جديدة. المقبول والمرفوض يبقيان. متابعة؟" : null)">
+                <button type="submit" class="btn btn-primary">@(ai.Items.Count == 0 ? "اطلبي توصيات" : "اطلبي توصيات جديدة")</button>
+            </form>
+        }
+    </div>
+
+    @if (!ai.IsAvailable)
+    {
+        <div class="notice warn mt-3 mb-0"><b>غير مفعّلة</b><span>خدمة الذكاء الاصطناعي لم تُضبط بعد في إعدادات الخادم (مفتاح الخدمة).</span></div>
+    }
+    else if (ai.CanRun && ai.Items.Count == 0)
+    {
+        <p class="small text-secondary mt-3 mb-0">تُرسل للنموذج إجابات التقييم ونشاط الشركة ونتيجته — دون اسم الشركة. يستغرق الطلب نحو دقيقة.</p>
+    }
+    else if (!ai.CanRun && ai.Items.Count == 0)
+    {
+        <p class="small text-secondary mt-3 mb-0">يطلب الـAdmin التوصيات ويحسمها؛ تظهر هنا بعد ذلك.</p>
+    }
+
+    @if (waiting.Count > 0)
+    {
+        <h4 class="h6 mt-4 mb-2">بانتظار القرار (@waiting.Count)</h4>
+        <div class="ai-list">
+            @foreach (var s in waiting)
+            {
+                <article class="ai-item">
+                    <div>
+                        <h5>@s.Title</h5>
+                        <p>@s.Rationale</p>
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (s.ServiceLine.Length > 0) { <span class="chip">@s.ServiceLine</span> }
+                            <span class="chip">@Labels.Of(s.Frequency)</span>
+                            <span class="chip">@Labels.Of(s.Owner)</span>
+                            <span class="@StatusCss.Of(s.Priority)">@Labels.Of(s.Priority)</span>
+                        </div>
+                    </div>
+                    @if (ai.CanRun)
+                    {
+                        <div class="ai-acts">
+                            <form asp-action="Decide" asp-route-id="@s.Id" method="post">
+                                <input type="hidden" name="status" value="Accepted" />
+                                <button type="submit" class="btn btn-ok btn-sm">قبول وإضافة</button>
+                            </form>
+                            <form asp-action="Decide" asp-route-id="@s.Id" method="post">
+                                <input type="hidden" name="status" value="Dismissed" />
+                                <button type="submit" class="btn btn-ghost btn-sm">رفض</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+
+    @if (accepted.Count > 0)
+    {
+        <h4 class="h6 mt-4 mb-2">مهام مضافة بالتوصية (@accepted.Count)</h4>
+        <div class="ai-list">
+            @foreach (var s in accepted)
+            {
+                <article class="ai-item accepted">
+                    <div>
+                        <h5>@s.Title</h5>
+                        <p>@s.Rationale</p>
+                        <div class="d-flex flex-wrap gap-1">
+                            @if (s.ServiceLine.Length > 0) { <span class="chip">@s.ServiceLine</span> }
+                            <span class="chip">@Labels.Of(s.Frequency)</span>
+                            <span class="chip">@Labels.Of(s.Owner)</span>
+                            <span class="@StatusCss.Of(s.Priority)">@Labels.Of(s.Priority)</span>
+                            <span class="status ok">قبلها @s.DecidedByName · <span class="num">@Labels.Date(s.DecidedAt)</span></span>
+                        </div>
+                    </div>
+                    @if (ai.CanRun)
+                    {
+                        <div class="ai-acts">
+                            <form asp-action="Decide" asp-route-id="@s.Id" method="post">
+                                <input type="hidden" name="status" value="Suggested" />
+                                <button type="submit" class="btn btn-ghost btn-sm">تراجع</button>
+                            </form>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+        <p class="small text-secondary mt-2 mb-0">المهام المضافة بالتوصية لا تدخل في الساعات والتكلفة أعلاه بعد؛ تُقدَّر ساعاتها عند إضافتها لمكتبة المهام.</p>
+    }
+
+    @if (dismissed.Count > 0)
+    {
+        <details class="mt-3">
+            <summary class="small text-secondary">توصيات مرفوضة (@dismissed.Count)</summary>
+            <ul class="small text-secondary mt-2 mb-0">
+                @foreach (var s in dismissed)
+                {
+                    <li>
+                        @s.Title — رفضها @s.DecidedByName
+                        @if (ai.CanRun)
+                        {
+                            <form class="d-inline" asp-action="Decide" asp-route-id="@s.Id" method="post">
+                                <input type="hidden" name="status" value="Suggested" />
+                                <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">إعادة للانتظار</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</section>
+
 @if (Model.Scope.Recommendations.Count > 0 || Model.Scope.OptionalServices.Count > 0)
 {
     <h3 class="h5 mb-3">توصيات وخدمات اختيارية</h3>

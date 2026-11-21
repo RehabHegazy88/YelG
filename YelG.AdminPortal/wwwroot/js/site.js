@@ -59,7 +59,9 @@
     // Confirmation for destructive form posts: <form data-confirm="...">.
     document.addEventListener('submit', e => {
         const message = e.target.dataset.confirm;
-        if (message && !window.confirm(message)) e.preventDefault();
+        if (message && !window.confirm(message)) { e.preventDefault(); return; }
+        // Slow posts (<form data-busy="...">, e.g. a call to the AI module): one click only, with a waiting label.
+        if (e.target.dataset.busy) setBusy(e.target.querySelector('button[type=submit]'), true, e.target.dataset.busy);
     });
 
     window.yelg = { api, toast, setBusy };

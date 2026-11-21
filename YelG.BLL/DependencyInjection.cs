@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using YelG.BLL.IRepository;
 using YelG.BLL.Repository;
+using YelG.BLL.Repository.Ai;
 using YelG.BLL.Repository.Audit;
 using YelG.BLL.Repository.Companies;
 using YelG.BLL.Repository.Evaluations;
 using YelG.BLL.Repository.QuestionBank;
 using YelG.BLL.Repository.Scope;
 using YelG.BLL.Repository.Users;
+using YelG.BLL.Services.Ai;
 using YelG.BLL.Services.Audit;
 using YelG.BLL.Services.Companies;
 using YelG.BLL.Services.Evaluations;
@@ -30,6 +32,7 @@ namespace YelG.BLL
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IScopeRepository, ScopeRepository>();
             services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
+            services.AddScoped<IPromptRepository, PromptRepository>();
 
             // Services
             services.AddScoped<IEvaluationScoringService, EvaluationScoringService>();
@@ -44,6 +47,8 @@ namespace YelG.BLL
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IExcelExportService, ExcelExportService>();
             services.AddScoped<IActivityLogService, ActivityLogService>();
+            services.AddScoped<IPromptService, PromptService>();             // needs IAiClient from the web project
+            services.AddScoped<IScopeAdvisorService, ScopeAdvisorService>();
 
             return services;
         }

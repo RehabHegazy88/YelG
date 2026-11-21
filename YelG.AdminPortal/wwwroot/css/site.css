@@ -308,3 +308,15 @@ h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 700; color: 
   .minutes section, .minutes-foot { break-inside: avoid; }
   @page { margin: 18mm 16mm; }
 }
+
+/* ---------------- AI module: suggested tasks on the scope of work ---------------- */
+.ai-panel { border-inline-start: 3px solid var(--turquoise-500); }
+.ai-chip { border-color: var(--turquoise-200); background: var(--turquoise-50); color: var(--turquoise-800); }
+.ai-list { display: grid; gap: 10px; }
+.ai-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 14px 16px;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--neutral-50); }
+.ai-item.accepted { background: var(--ok-bg); border-color: var(--ok-border); }
+.ai-item h5 { font-size: 14.5px; margin: 0 0 4px; }
+.ai-item p { font-size: 13px; color: var(--color-text-2); margin: 0 0 8px; white-space: pre-line; }
+.ai-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 700px) { .ai-item { grid-template-columns: minmax(0, 1fr); } }
