@@ -8,18 +8,35 @@ using YelG.Model.Auth;
 
 namespace YelG.AdminPortal.Controllers
 {
-    [Authorize(Roles = AppRoles.Admin)]
+    /// <summary>
+    /// The team: accounts (Admins), and each user's assignments - what they were asked to evaluate, when, and
+    /// where each evaluation stands. Every user can open their own assignments.
+    /// </summary>
     public class UsersController : Controller
     {
         private readonly IUserAdminService _users;
+        private readonly YelG.BLL.Services.Evaluations.IEvaluationInsightsService _insights;
 
-        public UsersController(IUserAdminService users)
+        public UsersController(IUserAdminService users, YelG.BLL.Services.Evaluations.IEvaluationInsightsService insights)
         {
             _users = users;
+            _insights = insights;
         }
 
-        public async Task<IActionResult> Index(CancellationToken ct) => View(await _users.ListAsync(ct));
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Index(CancellationToken ct) =>
+            View(new UsersViewModel(await _users.ListAsync(ct), await _insights.CountAssignmentsAsync(ct)));
 
+        /// <summary>Admin: a user's assignments.</summary>
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Details(long id, CancellationToken ct) =>
+            View(new UserAssignmentsViewModel(await _insights.GetAssignmentsAsync(id, ct), id == User.UserId()));
+
+        /// <summary>The signed-in user's own assignments.</summary>
+        public async Task<IActionResult> Mine(CancellationToken ct) =>
+            View("Details", new UserAssignmentsViewModel(await _insights.GetAssignmentsAsync(User.UserId() ?? 0, ct), true));
+
+        [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
         public async Task<IActionResult> Create(UserForm form, CancellationToken ct)
         {
@@ -28,6 +45,7 @@ namespace YelG.AdminPortal.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
         public async Task<IActionResult> Edit(long id, UserForm form, CancellationToken ct)
         {
@@ -36,6 +54,7 @@ namespace YelG.AdminPortal.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
         public async Task<IActionResult> ResetPassword(long id, string? password, string? confirm, CancellationToken ct)
         {

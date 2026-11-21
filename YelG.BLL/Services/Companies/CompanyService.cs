@@ -51,12 +51,13 @@ namespace YelG.BLL.Services.Companies
 
             var versionId = await RequirePublishedVersionAsync(ct);
             var company = new Company { Name = name, ActivityId = activity.Id };
+            var round = OpenRound(company, EvaluationRound.FirstTitle);
 
             var requested = _currentUser.IsAdmin
                 ? request.ReviewerIds.Append(actorId)
                 : new[] { actorId };
 
-            var (added, skipped) = await AddEvaluationsAsync(company, requested, versionId, ct);
+            var (added, skipped) = await AddEvaluationsAsync(company, round, requested, versionId, ct);
             if (added.Count == 0)
                 throw new BusinessRuleException("اختاري مستخدمًا نشطًا واحدًا على الأقل لتقييم الشركة.");
 
@@ -91,11 +92,13 @@ namespace YelG.BLL.Services.Companies
                 ?? throw new NotFoundException("الشركة المطلوبة غير موجودة.");
 
             var desired = Normalize(reviewerIds.Append(actorId));
-            var current = company.Evaluations.ToList();
+            // Reviewers are managed for the current round; earlier rounds are history.
+            var round = company.Rounds.OrderByDescending(r => r.Number).FirstOrDefault() ?? OpenRound(company, EvaluationRound.FirstTitle);
+            var current = company.Evaluations.Where(e => ReferenceEquals(e.Round, round) || (round.Id != 0 && e.RoundId == round.Id)).ToList();
 
             var versionId = await RequirePublishedVersionAsync(ct);
             var toAdd = desired.Where(id => current.All(e => e.ReviewerId != id));
-            var (added, skipped) = await AddEvaluationsAsync(company, toAdd, versionId, ct);
+            var (added, skipped) = await AddEvaluationsAsync(company, round, toAdd, versionId, ct);
 
             var removed = new List<long>();
             var locked = new List<long>();
@@ -115,6 +118,42 @@ namespace YelG.BLL.Services.Companies
             await _unitOfWork.SaveChangesAsync(ct);
 
             return new ReviewerAssignmentResult(company.Id, added, removed, locked, skipped);
+        }
+
+        public async Task<ReviewerAssignmentResult> StartRoundAsync(long companyId, StartRoundRequest request, CancellationToken ct = default)
+        {
+            var actorId = _currentUser.RequireAdmin();
+            var company = await _companies.GetForUpdateAsync(companyId, ct)
+                ?? throw new NotFoundException("الشركة المطلوبة غير موجودة.");
+            if (company.IsArchived) throw new BusinessRuleException("الشركة مؤرشفة. أعيديها من الأرشيف قبل فتح تقييم جديد.");
+
+            var last = company.Rounds.OrderByDescending(r => r.Number).FirstOrDefault();
+            if (last is not null && company.Evaluations.Where(e => e.RoundId == last.Id).All(e => !e.HasStarted))
+                throw new BusinessRuleException($"«{last.Title}» لم يبدأ أحد في استيفائه بعد. استخدميه، أو عدّلي مقيميه من «المقيمون».");
+
+            var title = Text.Clean(request.Title, 150);
+            if (title.Length == 0)
+                title = $"إعادة تقييم — {Labels.ToCairo(_clock.GetUtcNow()).ToString("MMMM yyyy", new System.Globalization.CultureInfo("ar-EG"))}";
+            if (company.Rounds.Any(r => r.Title == title)) throw new BusinessRuleException("يوجد تقييم بنفس الاسم لهذه الشركة. اختاري اسمًا يميّزه.");
+
+            var versionId = await RequirePublishedVersionAsync(ct);
+            var round = OpenRound(company, title);
+            var (added, skipped) = await AddEvaluationsAsync(company, round, request.ReviewerIds.Append(actorId), versionId, ct);
+
+            _log.Add("EVALUATION_ROUND_OPENED", $"فتح تقييم جديد لشركة {company.Name}: {title} (رقم {round.Number})؛ عدد المقيمين: {added.Count}");
+            await _unitOfWork.SaveChangesAsync(ct);
+            return new ReviewerAssignmentResult(company.Id, added, Array.Empty<long>(), Array.Empty<long>(), skipped);
+        }
+
+        private EvaluationRound OpenRound(Company company, string title)
+        {
+            var round = new EvaluationRound
+            {
+                Company = company, Title = title, OpenedAt = _clock.GetUtcNow(),
+                Number = company.Rounds.Count == 0 ? 1 : company.Rounds.Max(r => r.Number) + 1
+            };
+            company.Rounds.Add(round);
+            return round;
         }
 
         public const int PageSize = 12;
@@ -191,12 +230,20 @@ namespace YelG.BLL.Services.Companies
             await _unitOfWork.SaveChangesAsync(ct);
         }
 
+        /// <summary>The evaluations of the company's latest round (the ones being worked on now).</summary>
+        private static IEnumerable<Evaluation> CurrentRound(Company c)
+        {
+            if (c.Evaluations.Count == 0) return c.Evaluations;
+            var latest = c.Evaluations.Max(e => e.RoundId);
+            return c.Evaluations.Where(e => e.RoundId == latest);
+        }
+
         private static CompanyListItem ToItem(Company c) => new(
             c.Id,
             c.Name,
             c.ActivityId,
             c.Activity.ArabicName,
-            c.Evaluations
+            CurrentRound(c)
                 .OrderBy(e => e.Reviewer.DisplayName)
                 .Select(e => new ReviewerSummary(e.ReviewerId, e.Reviewer.UserName ?? string.Empty,
                     e.Reviewer.DisplayName, e.Reviewer.IsActive, e.Id, e.Status))
@@ -213,7 +260,7 @@ namespace YelG.BLL.Services.Companies
                 c.Name,
                 c.ActivityId,
                 c.Activity.ArabicName,
-                c.Evaluations
+                CurrentRound(c)
                     .OrderBy(e => e.Reviewer.DisplayName)
                     .Select(e => new ReviewerSummary(e.ReviewerId, e.Reviewer.UserName ?? string.Empty,
                         e.Reviewer.DisplayName, e.Reviewer.IsActive, e.Id, e.Status))
@@ -222,7 +269,7 @@ namespace YelG.BLL.Services.Companies
         }
 
         private async Task<(List<long> Added, List<SkippedReviewer> Skipped)> AddEvaluationsAsync(
-            Company company, IEnumerable<long> reviewerIds, long versionId, CancellationToken ct)
+            Company company, EvaluationRound round, IEnumerable<long> reviewerIds, long versionId, CancellationToken ct)
         {
             var ids = Normalize(reviewerIds);
             var users = (await _users.GetByIdsAsync(ids, ct)).ToDictionary(u => u.Id);
@@ -251,6 +298,7 @@ namespace YelG.BLL.Services.Companies
 
                 company.Evaluations.Add(new Evaluation
                 {
+                    Round = round,
                     ReviewerId = id,
                     QuestionBankVersionId = versionId,
                     // Self-created evaluations have no assigner, so their owner may delete them.

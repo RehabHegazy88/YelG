@@ -15,6 +15,10 @@ namespace YelG.Model.Evaluations
         public long CompanyId { get; set; }
         public Company Company { get; set; } = null!;
 
+        /// <summary>The evaluation round this belongs to: the company's first evaluation, or a later re-evaluation.</summary>
+        public long RoundId { get; set; }
+        public EvaluationRound Round { get; set; } = null!;
+
         public long ReviewerId { get; set; }
         public User Reviewer { get; set; } = null!;
 

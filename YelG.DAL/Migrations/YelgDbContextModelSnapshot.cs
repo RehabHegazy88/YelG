@@ -1395,6 +1395,9 @@ namespace YelG.DAL.Migrations
                     b.Property<long>("ReviewerId")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("RoundId")
+                        .HasColumnType("bigint");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1419,11 +1422,70 @@ namespace YelG.DAL.Migrations
 
                     b.HasIndex("Status");
 
-                    b.HasIndex("CompanyId", "ReviewerId")
+                    b.HasIndex("CompanyId", "ReviewerId");
+
+                    b.HasIndex("RoundId", "ReviewerId")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0");
 
                     b.ToTable("Evaluations", (string)null);
+                });
+
+            modelBuilder.Entity("YelG.Model.Evaluations.EvaluationRound", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnOrder(1);
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AddedBy_PersonID")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("AddedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DeleteDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LastModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("ModifiedBy_PersonID")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddedBy_PersonID");
+
+                    b.HasIndex("ModifiedBy_PersonID");
+
+                    b.HasIndex("CompanyId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("EvaluationRounds", (string)null);
                 });
 
             modelBuilder.Entity("YelG.Model.QuestionBank.Activity", b =>
@@ -2634,6 +2696,12 @@ namespace YelG.DAL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("YelG.Model.Evaluations.EvaluationRound", "Round")
+                        .WithMany("Evaluations")
+                        .HasForeignKey("RoundId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("AddedBy");
 
                     b.Navigation("Company");
@@ -2643,6 +2711,34 @@ namespace YelG.DAL.Migrations
                     b.Navigation("QuestionBankVersion");
 
                     b.Navigation("Reviewer");
+
+                    b.Navigation("Round");
+                });
+
+            modelBuilder.Entity("YelG.Model.Evaluations.EvaluationRound", b =>
+                {
+                    b.HasOne("YelG.Model.Auth.User", "AddedBy")
+                        .WithMany()
+                        .HasForeignKey("AddedBy_PersonID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("YelG.Model.Evaluations.Company", "Company")
+                        .WithMany("Rounds")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("YelG.Model.Auth.User", "ModifiedBy")
+                        .WithMany()
+                        .HasForeignKey("ModifiedBy_PersonID")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AddedBy");
+
+                    b.Navigation("Company");
+
+                    b.Navigation("ModifiedBy");
                 });
 
             modelBuilder.Entity("YelG.Model.QuestionBank.ActivityFactor", b =>
@@ -2999,6 +3095,8 @@ namespace YelG.DAL.Migrations
                     b.Navigation("Meetings");
 
                     b.Navigation("Partners");
+
+                    b.Navigation("Rounds");
                 });
 
             modelBuilder.Entity("YelG.Model.Evaluations.Evaluation", b =>
@@ -3006,6 +3104,11 @@ namespace YelG.DAL.Migrations
                     b.Navigation("Answers");
 
                     b.Navigation("ScopeItems");
+                });
+
+            modelBuilder.Entity("YelG.Model.Evaluations.EvaluationRound", b =>
+                {
+                    b.Navigation("Evaluations");
                 });
 
             modelBuilder.Entity("YelG.Model.QuestionBank.Category", b =>

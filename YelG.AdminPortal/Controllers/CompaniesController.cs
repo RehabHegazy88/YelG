@@ -52,6 +52,18 @@ namespace YelG.AdminPortal.Controllers
             return RedirectToAction("Index", "CompanyFile", new { id = result.CompanyId });
         }
 
+        /// <summary>Admin: opens a new evaluation of the company (a re-evaluation) for the chosen reviewers.</summary>
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPost]
+        public async Task<IActionResult> StartRound(long id, StartRoundForm form, CancellationToken ct)
+        {
+            var result = await _companies.StartRoundAsync(id, new StartRoundRequest(form.Title, form.ReviewerIds), ct);
+            var message = $"فُتح تقييم جديد للشركة وأُسند إلى {result.AddedUserIds.Count} مقيم. التقييمات السابقة باقية للمقارنة.";
+            if (result.Skipped.Count > 0) message += $" تم تخطي {result.Skipped.Count} حساب غير متاح.";
+            TempData[Alerts.Success] = message;
+            return RedirectToAction("Index", "CompanyFile", new { id, tab = CompanyFileTabs.Evaluations });
+        }
+
         [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
         public async Task<IActionResult> Status(long id, YelG.Model.Enums.CompanyStatus status, string? note, CancellationToken ct)

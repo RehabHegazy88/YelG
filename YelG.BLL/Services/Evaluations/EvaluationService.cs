@@ -87,7 +87,9 @@ namespace YelG.BLL.Services.Evaluations
                 ScoringEngine.Score(model, evaluation.Company.ActivityId, answers),
                 evaluation.SubmittedAt,
                 evaluation.ReviewedById,
-                evaluation.ReviewedAt);
+                evaluation.ReviewedAt,
+                evaluation.Round.Number,
+                evaluation.Round.Title);
         }
 
         public async Task<EvaluationDetails> SaveAsync(long evaluationId, SaveEvaluationRequest request, CancellationToken ct = default)
@@ -297,7 +299,9 @@ namespace YelG.BLL.Services.Evaluations
                     evaluation.Id, evaluation.CompanyId, evaluation.Company.Name, evaluation.Company.Activity.ArabicName,
                     evaluation.ReviewerId, evaluation.Reviewer.DisplayName, evaluation.Status,
                     score.Confidence, score.Grade, score.Answered, score.VisibleCount, score.Breaches.Count,
-                    evaluation.ProfessionalJudgment, evaluation.LastModifiedDate.AsUtc()));
+                    evaluation.ProfessionalJudgment, evaluation.LastModifiedDate.AsUtc(),
+                    evaluation.Round.Number, evaluation.Round.Title, evaluation.AssignedAt, evaluation.AssignedById,
+                    evaluation.SubmittedAt, evaluation.ReviewedAt));
             }
             return items;
         }

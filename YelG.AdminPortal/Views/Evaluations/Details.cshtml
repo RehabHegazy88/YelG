@@ -14,6 +14,7 @@
     <a class="btn btn-ghost btn-sm" asp-action="@(User.IsAdmin() && e.ReviewerId != User.UserId() ? "All" : "Index")">رجوع</a>
     <h2>@e.CompanyName</h2>
     <span class="activity">@e.ActivityName</span>
+    <span class="chip">@e.RoundTitle</span>
     @if (e.ReviewerId != User.UserId())
     {
         <span class="chip">المقيم: @e.ReviewerName</span>

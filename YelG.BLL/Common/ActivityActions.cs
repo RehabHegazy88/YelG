@@ -31,6 +31,7 @@ namespace YelG.BLL.Common
 
             new("SAVE_STATE", "حفظ إجابات التقييم", Evaluations),
             new("ADMIN_STATE_UPDATE", "تعديل الـAdmin لتقييم", Evaluations),
+            new("EVALUATION_ROUND_OPENED", "فتح تقييم جديد لشركة", Evaluations),
             new("EVALUATION_SUBMITTED", "إرسال تقييم للاعتماد", Evaluations),
             new("EVALUATION_APPROVED", "اعتماد تقييم", Evaluations),
             new("EVALUATION_RETURNED", "إعادة تقييم للتعديل", Evaluations),

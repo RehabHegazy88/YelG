@@ -33,6 +33,7 @@ namespace YelG.DAL.Data
 
         // Companies & evaluations
         public DbSet<Company> Companies => Set<Company>();
+        public DbSet<EvaluationRound> EvaluationRounds => Set<EvaluationRound>();
         public DbSet<Evaluation> Evaluations => Set<Evaluation>();
         public DbSet<Answer> Answers => Set<Answer>();
 

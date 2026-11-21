@@ -16,12 +16,17 @@ namespace YelG.AdminPortal.Controllers
         private readonly ICompanyFileService _files;
         private readonly YelG.BLL.Services.Ai.IPromptService _prompts;
         private readonly ICompanyUserService _companyUsers;
+        private readonly YelG.BLL.Services.Evaluations.IEvaluationInsightsService _insights;
+        private readonly YelG.BLL.Services.Users.IUserAdminService _staff;
 
-        public CompanyFileController(ICompanyFileService files, YelG.BLL.Services.Ai.IPromptService prompts, ICompanyUserService companyUsers)
+        public CompanyFileController(ICompanyFileService files, YelG.BLL.Services.Ai.IPromptService prompts, ICompanyUserService companyUsers,
+            YelG.BLL.Services.Evaluations.IEvaluationInsightsService insights, YelG.BLL.Services.Users.IUserAdminService staff)
         {
             _files = files;
             _prompts = prompts;
             _companyUsers = companyUsers;
+            _insights = insights;
+            _staff = staff;
         }
 
         public async Task<IActionResult> Index(long id, string? tab, CancellationToken ct)
@@ -33,7 +38,11 @@ namespace YelG.AdminPortal.Controllers
                 : null;
             if (current == CompanyFileTabs.Users && !User.IsAdmin()) current = CompanyFileTabs.Profile;
             var users = current == CompanyFileTabs.Users ? await _companyUsers.ListAsync(id, ct) : null;
-            return View(new CompanyFilePageViewModel(file, current, ai, users));
+            var comparison = current == CompanyFileTabs.Evaluations ? await _insights.CompareAsync(id, ct) : null;
+            var staff = current == CompanyFileTabs.Evaluations && User.IsAdmin()
+                ? (await _staff.ListAsync(ct)).Where(u => u.IsActive).ToList()
+                : null;
+            return View(new CompanyFilePageViewModel(file, current, ai, users, comparison, staff));
         }
 
         // ---------------- the client's own accounts (Admins) ----------------

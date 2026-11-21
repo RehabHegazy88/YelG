@@ -20,6 +20,7 @@ namespace YelG.BLL.Repository.Companies
             return _context.Companies
                 .AsSplitQuery()
                 .Include(c => c.Evaluations).ThenInclude(e => e.Answers)
+                .Include(c => c.Rounds)
                 .FirstOrDefaultAsync(c => c.Id == companyId && c.IsActive, ct);
         }
 

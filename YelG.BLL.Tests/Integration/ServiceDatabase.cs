@@ -215,6 +215,7 @@ namespace YelG.BLL.Tests.Integration
             CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
 
             var userRepository = new UserRepository(Context);
+            Insights = new EvaluationInsightsService(evaluations, questionBank, userRepository, user);
             Users = new YelG.BLL.Services.Users.UserAdminService(AccountServiceTests.Users(Context), userRepository, log, unitOfWork, user, clock);
             CompanyUsers = new CompanyUserService(AccountServiceTests.Users(Context), userRepository, companies, log, unitOfWork, user);
             ClientPortal = new ClientPortalService(new CompanyFileRepository(Context), userRepository, database.Files, log, unitOfWork, user);
@@ -228,6 +229,7 @@ namespace YelG.BLL.Tests.Integration
         }
 
         public ICompanyFileService CompanyFiles { get; }
+        public IEvaluationInsightsService Insights { get; }
         public YelG.BLL.Services.Users.IUserAdminService Users { get; }
         public ICompanyUserService CompanyUsers { get; }
         public IClientPortalService ClientPortal { get; }

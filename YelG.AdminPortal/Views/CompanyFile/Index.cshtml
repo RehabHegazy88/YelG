@@ -13,7 +13,7 @@
         CompanyFileTabs.Partners => f.Partners.Count.ToString(),
         CompanyFileTabs.Documents => f.Documents.Count.ToString(),
         CompanyFileTabs.Meetings => f.Meetings.Count.ToString(),
-        CompanyFileTabs.Evaluations => f.Evaluations.Count.ToString(),
+        CompanyFileTabs.Evaluations => f.Evaluations.Select(e => e.RoundNumber).Distinct().Count().ToString(),
         CompanyFileTabs.Issues => openIssues.ToString(),
         CompanyFileTabs.Ai => "",
         CompanyFileTabs.Users => "",
@@ -357,36 +357,7 @@
         break;
 
     case CompanyFileTabs.Evaluations:
-        @if (f.Evaluations.Count == 0)
-        {
-            <div class="empty">لا توجد تقييمات لهذه الشركة.</div>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="table-y">
-                    <thead><tr><th>المقيم</th><th>الحالة</th><th>درجة الثقة</th><th>التقدير</th><th>الحكم المهني</th><th>الاستيفاء</th><th>آخر تحديث</th><th></th></tr></thead>
-                    <tbody>
-                        @foreach (var e in f.Evaluations)
-                        {
-                            <tr>
-                                <td class="fw-semibold">@e.ReviewerName</td>
-                                <td><span class="@StatusCss.Of(e.Status)">@Labels.Of(e.Status)</span></td>
-                                <td class="num">@(e.Answered > 0 ? Labels.Percent(e.Confidence) : "—")</td>
-                                <td>@(e.Answered > 0 ? Labels.Of(e.Grade) : "—")</td>
-                                <td>@(e.ProfessionalJudgment is { } j ? Labels.Of(j) : "—")</td>
-                                <td class="num">@e.Answered/@e.VisibleCount</td>
-                                <td class="num text-nowrap">@Labels.Date(e.UpdatedAt)</td>
-                                <td class="text-nowrap text-end">
-                                    <a class="btn btn-ghost btn-sm" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">التقييم</a>
-                                    <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id">نطاق العمل</a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
+        <partial name="_Evaluations" model="Model" />
         break;
 
     case CompanyFileTabs.Issues:

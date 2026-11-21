@@ -37,6 +37,7 @@ namespace YelG.BLL
             // Services
             services.AddScoped<IEvaluationScoringService, EvaluationScoringService>();
             services.AddScoped<IEvaluationService, EvaluationService>();
+            services.AddScoped<IEvaluationInsightsService, EvaluationInsightsService>();
             services.AddScoped<ICompanyService, CompanyService>();
             services.AddScoped<ICompanyUserService, CompanyUserService>();
             services.AddScoped<IClientPortalService, ClientPortalService>();

@@ -7,6 +7,9 @@ namespace YelG.BLL.ViewModel
 
     public sealed record UpdateCompanyRequest(string Name, long ActivityId);
 
+    /// <param name="Title">What the new evaluation is called; empty for "إعادة تقييم — شهر سنة".</param>
+    public sealed record StartRoundRequest(string? Title, IReadOnlyList<long> ReviewerIds);
+
     public sealed record ReviewerSummary(
         long UserId, string UserName, string DisplayName, bool IsActive, long EvaluationId, EvaluationStatus Status);
 

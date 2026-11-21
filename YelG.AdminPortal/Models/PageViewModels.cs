@@ -3,7 +3,10 @@ using YelG.BLL.ViewModel;
 
 namespace YelG.AdminPortal.Models
 {
-    public sealed record HomeViewModel(IReadOnlyList<EvaluationListItem> MyEvaluations, int PendingApproval);
+    /// <param name="AwaitingApproval">Submitted evaluations waiting for an Admin (empty for other users).</param>
+    /// <param name="Companies">How many companies each stage and the archive hold, by <see cref="CompanyTabs"/> key.</param>
+    public sealed record HomeViewModel(IReadOnlyList<EvaluationListItem> MyEvaluations, IReadOnlyList<EvaluationListItem> AwaitingApproval,
+        IReadOnlyDictionary<string, int> Companies);
 
     /// <param name="Users">For the reviewer pickers; empty for non-admins.</param>
     public sealed record CompaniesViewModel(
@@ -114,7 +117,23 @@ namespace YelG.AdminPortal.Models
 
     /// <param name="Ai">The prompts linked to company files; loaded for the analysis tab only.</param>
     /// <param name="Users">The client's own accounts; loaded for their tab only (Admins).</param>
-    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab, PromptPanel? Ai, IReadOnlyList<CompanyUserItem>? Users = null);
+    /// <param name="Comparison">The company's evaluation rounds side by side; loaded for the evaluations tab.</param>
+    /// <param name="Staff">For the reviewer picker of a new evaluation round (Admins, evaluations tab).</param>
+    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab, PromptPanel? Ai, IReadOnlyList<CompanyUserItem>? Users = null,
+        CompanyComparison? Comparison = null, IReadOnlyList<UserListItem>? Staff = null);
+
+    public sealed class StartRoundForm
+    {
+        public string? Title { get; set; }
+        public List<long> ReviewerIds { get; set; } = new();
+    }
+
+    /// <param name="Counts">Per user: evaluations assigned, still open, and finished (submitted or approved).</param>
+    public sealed record UsersViewModel(
+        IReadOnlyList<UserListItem> Users, IReadOnlyDictionary<long, (int Assigned, int Open, int Done)> Counts);
+
+    /// <param name="IsMine">The signed-in user looking at their own assignments.</param>
+    public sealed record UserAssignmentsViewModel(UserAssignments Data, bool IsMine);
 
     public sealed class CompanyUserForm
     {

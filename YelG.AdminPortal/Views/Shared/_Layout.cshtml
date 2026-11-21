@@ -1,12 +1,25 @@
 @using Microsoft.AspNetCore.Antiforgery
 @inject IAntiforgery Antiforgery
 @{
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var action = ViewContext.RouteData.Values["action"]?.ToString();
-    string Active(string c, string? a = null) => controller == c && (a is null || action == a) ? "side-link active" : "side-link";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var isAdmin = User.IsAdmin();
     var isClient = User.IsClient();
     var tab = Context.Request.Query["tab"].ToString();
+    var counts = isClient || User.Identity?.IsAuthenticated != true ? null : await Component.InvokeAsync("NavCounts");
+
+    // The module a page belongs to: it names the breadcrumb and opens that group of the menu.
+    var module = controller switch
+    {
+        "Companies" or "CompanyFile" => "الشركات",
+        "Evaluations" or "Scope" => "التقييم",
+        "Users" => "الفريق",
+        "QuestionBank" or "TaskLibrary" or "Prompts" or "ActivityLog" => "الإعدادات",
+        "ClientPortal" => "بوابة العميل",
+        "Account" => "حسابي",
+        _ => ""
+    };
+    string On(bool active) => active ? "side-link active" : "side-link";
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -22,77 +35,111 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+<a class="skip-link" href="#content">انتقال إلى المحتوى</a>
 <div class="app-shell">
     <aside class="app-sidebar" aria-label="القائمة الرئيسية">
-        <div class="brand-block">
+        <a class="brand-block" href="@(isClient ? Url.Action("Index", "ClientPortal") : Url.Action("Index", "Home"))">
             <div class="brand">YELG Lens</div>
-            <h1>@(isClient ? "بوابة العميل" : "التقييم ونطاق العمل")</h1>
-        </div>
+            <div class="brand-sub">@(isClient ? "بوابة العميل" : "إدارة العملاء والتقييم")</div>
+        </a>
+
+        <nav class="side-nav">
         @if (isClient)
         {
-            <p class="nav-label">بوابة العميل</p>
-            <a class="@Active("ClientPortal")" asp-controller="ClientPortal" asp-action="Index">
-                <span class="no">١</span><span>ملف شركتنا<small>المحاضر والمستندات</small></span>
+            <a class="@On(controller == "ClientPortal")" asp-controller="ClientPortal" asp-action="Index">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg><span>ملف شركتنا</span>
             </a>
         }
         else
         {
-        <p class="nav-label">مراحل العمل</p>
-        <a class="@Active("Home")" asp-controller="Home" asp-action="Index">
-            <span class="no">٠</span><span>الرئيسية<small>ملخص تقييماتك</small></span>
-        </a>
-        <a class="@((controller is "Companies" && tab != CompanyTabs.Clients) || controller is "CompanyFile" ? "side-link active" : "side-link")" asp-controller="Companies" asp-action="Index">
-            <span class="no">١</span><span>الشركات<small>@(isAdmin ? "الملفات والمراحل والمقيمون" : "شركاتك وملفاتها")</small></span>
-        </a>
-        <a class="@(controller is "Companies" && tab == CompanyTabs.Clients ? "side-link active" : "side-link")" asp-controller="Companies" asp-action="Index" asp-route-tab="@CompanyTabs.Clients">
-            <span class="no">★</span><span>عملائي الحاليون<small>الشركات في مرحلة «عميل حالي»</small></span>
-        </a>
-        <a class="@Active("Evaluations", "Index")" asp-controller="Evaluations" asp-action="Index">
-            <span class="no">٢</span><span>تقييماتي<small>استيفاء تقييم الشركات</small></span>
-        </a>
-        @if (isAdmin)
-        {
-            <a class="@Active("Evaluations", "All")" asp-controller="Evaluations" asp-action="All">
-                <span class="no">٣</span><span>النتائج والاعتماد<small>مراجعة كل التقييمات</small></span>
+            <a class="@On(controller == "Home")" asp-controller="Home" asp-action="Index">
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>الرئيسية</span>
             </a>
-            <p class="nav-label mt-2">الإدارة</p>
-            <a class="@Active("QuestionBank")" asp-controller="QuestionBank" asp-action="Index">
-                <span class="no">٤</span><span>بنك الأسئلة والأوزان<small>الأسئلة وتأثيرها على النتيجة</small></span>
-            </a>
-            <a class="@Active("TaskLibrary")" asp-controller="TaskLibrary" asp-action="Index">
-                <span class="no">٥</span><span>مكتبة المهام والقواعد<small>المهام وتأثير الإجابات والتسعير</small></span>
-            </a>
-            <a class="@Active("Users")" asp-controller="Users" asp-action="Index">
-                <span class="no">٦</span><span>المستخدمون<small>الحسابات والصلاحيات</small></span>
-            </a>
-            <a class="@Active("ActivityLog")" asp-controller="ActivityLog" asp-action="Index">
-                <span class="no">٧</span><span>سجل النشاط<small>من فعل ماذا ومتى</small></span>
-            </a>
-            <a class="@Active("Prompts")" asp-controller="Prompts" asp-action="Index">
-                <span class="no">٨</span><span>الذكاء الاصطناعي<small>الـprompts والإعدادات وسجل الطلبات</small></span>
-            </a>
-        }
-        }
-        <div class="userbox">
-            <div>المستخدم: <b>@User.DisplayName()</b><span class="role-badge">@(isAdmin ? "Admin" : isClient ? "عميل" : "مستخدم")</span></div>
-            <div class="d-flex gap-2 mt-2">
-                <a class="btn btn-ghost btn-sm flex-grow-1 @(controller == "Account" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">تغيير كلمة المرور</a>
-                <form asp-controller="Account" asp-action="Logout" method="post" class="flex-grow-1">
-                    <button type="submit" class="btn btn-ghost btn-sm w-100">خروج</button>
-                </form>
+
+            <div class="nav-group">
+                <p class="nav-label">الشركات</p>
+                <a class="@On((controller == "Companies" && tab != CompanyTabs.Clients) || controller == "CompanyFile")" asp-controller="Companies" asp-action="Index">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6l7-2v16M11 20V9l9 2v9M3 20h18M7 9v.01M7 13v.01M15 14v.01M15 17v.01"/></svg><span>كل الشركات</span>
+                </a>
+                <a class="@On(controller == "Companies" && tab == CompanyTabs.Clients)" asp-controller="Companies" asp-action="Index" asp-route-tab="@CompanyTabs.Clients">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>عملائي الحاليون</span>
+                </a>
             </div>
-        </div>
+
+            <div class="nav-group">
+                <p class="nav-label">التقييم</p>
+                <a class="@On((controller == "Evaluations" && action != "All") || controller == "Scope")" asp-controller="Evaluations" asp-action="Index">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l3 3v13H5V4zM9 10h6M9 14h6M9 17h3"/></svg><span>تقييماتي</span>
+                    @counts
+                </a>
+                @if (isAdmin)
+                {
+                    <a class="@On(controller == "Evaluations" && action == "All")" asp-controller="Evaluations" asp-action="All">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>النتائج والاعتماد</span>
+                        @await Component.InvokeAsync("NavCounts", new { approvals = true })
+                    </a>
+                }
+            </div>
+
+            @if (isAdmin)
+            {
+                <div class="nav-group">
+                    <p class="nav-label">الفريق</p>
+                    <a class="@On(controller == "Users")" asp-controller="Users" asp-action="Index">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.2a3.2 3.2 0 010 5.6M17.5 14.3c2.1.7 3.5 2.6 3.5 5.7"/></svg><span>المستخدمون والتكليفات</span>
+                    </a>
+                </div>
+
+                <div class="nav-group">
+                    <p class="nav-label">الإعدادات</p>
+                    <a class="@On(controller == "QuestionBank")" asp-controller="QuestionBank" asp-action="Index">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17v.01"/></svg><span>بنك الأسئلة والأوزان</span>
+                    </a>
+                    <a class="@On(controller == "TaskLibrary")" asp-controller="TaskLibrary" asp-action="Index">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 12h14M5 19h14M3 5v.01M3 12v.01M3 19v.01"/></svg><span>مكتبة المهام والقواعد</span>
+                    </a>
+                    <a class="@On(controller == "Prompts")" asp-controller="Prompts" asp-action="Index">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg><span>الذكاء الاصطناعي</span>
+                    </a>
+                    <a class="@On(controller == "ActivityLog")" asp-controller="ActivityLog" asp-action="Index">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>سجل النشاط</span>
+                    </a>
+                </div>
+            }
+        }
+        </nav>
     </aside>
 
     <main class="app-main">
         <header class="topbar">
-            <div>
-                <div class="eyebrow">YELG Lens</div>
-                <h2>@(isClient ? "YELG Advisory — بوابة العميل" : "نظام تقييم العملاء ونطاق العمل والمراجعة الداخلية")</h2>
+            <nav class="crumbs" aria-label="موقعك في النظام">
+                @if (module.Length > 0)
+                {
+                    <span>@module</span><span class="sep" aria-hidden="true">‹</span>
+                }
+                <b>@ViewData["Title"]</b>
+            </nav>
+            <div class="user-menu dropdown">
+                <button class="user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="avatar" aria-hidden="true">@(User.DisplayName().Trim().Length > 0 ? User.DisplayName().Trim()[..1] : "؟")</span>
+                    <span>@User.DisplayName()<small>@(isAdmin ? "Admin" : isClient ? "عميل" : "مستخدم")</small></span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    @if (!isClient)
+                    {
+                        <li><a class="dropdown-item" asp-controller="Users" asp-action="Mine">تكليفاتي</a></li>
+                    }
+                    <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">تغيير كلمة المرور</a></li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <li>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="dropdown-item">خروج</button>
+                        </form>
+                    </li>
+                </ul>
             </div>
-            @if (!isClient) { <span class="chip">نموذج عمل داخلي</span> }
         </header>
-        <div class="page">
+        <div class="page" id="content">
             <partial name="_Alerts" />
             @RenderBody()
         </div>

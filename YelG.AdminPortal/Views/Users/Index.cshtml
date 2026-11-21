@@ -1,25 +1,28 @@
-@model List<UserListItem>
+@model UsersViewModel
 @{
-    ViewData["Title"] = "المستخدمون";
+    ViewData["Title"] = "المستخدمون والتكليفات";
     var me = User.UserId();
 }
 <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
     <div>
-        <h2 class="page-title">المستخدمون</h2>
-        <p class="lead-text">إنشاء الحسابات وتحديد الدور وحالة التفعيل. إيقاف الحساب أو تغيير دوره ينهي جلسته المفتوحة خلال دقيقة.</p>
+        <h2 class="page-title">المستخدمون والتكليفات</h2>
+        <p class="lead-text">حسابات الفريق، وما أُسند لكل منهم من تقييمات وما أنجزه. اضغطي على اسم المستخدم لتري تكليفاته: متى أُسند له كل تقييم، وهل أنهاه، وما كانت نتيجته.</p>
     </div>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUser">إضافة مستخدم</button>
 </div>
 
 <div class="table-wrap">
     <table class="table-y">
-        <thead><tr><th>اسم المستخدم</th><th>الاسم الظاهر</th><th>الدور</th><th>الحالة</th><th>آخر تحديث</th><th></th></tr></thead>
+        <thead><tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th>مُسند له</th><th>لم يُنهِه</th><th>أنهاه</th><th></th></tr></thead>
         <tbody>
-            @foreach (var u in Model)
+            @foreach (var u in Model.Users)
             {
+                var count = Model.Counts.TryGetValue(u.Id, out var c) ? c : (Assigned: 0, Open: 0, Done: 0);
                 <tr>
-                    <td class="num">@u.UserName</td>
-                    <td>@u.DisplayName @(u.Id == me ? "(أنتِ)" : "")</td>
+                    <td>
+                        <a class="fw-semibold text-decoration-none" asp-action="Details" asp-route-id="@u.Id">@u.DisplayName</a> @(u.Id == me ? "(أنتِ)" : "")
+                        <div class="small text-secondary num" dir="ltr">@u.UserName</div>
+                    </td>
                     <td>@(u.IsAdmin ? "Admin" : "مستخدم")</td>
                     <td>
                         <span class="status @(u.IsActive ? "ok" : "back")">@(u.IsActive ? "نشط" : "موقوف")</span>
@@ -28,8 +31,11 @@
                             <span class="status wait" title="سيُطلب منه اختيار كلمة مرور جديدة عند الدخول">كلمة مرور مؤقتة</span>
                         }
                     </td>
-                    <td class="num">@Labels.Date(u.UpdatedAt)</td>
-                    <td>
+                    <td class="num">@count.Assigned</td>
+                    <td class="num">@if (count.Open > 0){<span class="status wait">@count.Open</span>}else{<span class="text-secondary">0</span>}</td>
+                    <td class="num">@count.Done</td>
+                    <td class="text-nowrap text-end">
+                        <a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@u.Id">التكليفات</a>
                         <button type="button" class="btn btn-ghost btn-sm" data-edit-user data-id="@u.Id" data-username="@u.UserName"
                                 data-display="@u.DisplayName" data-admin="@(u.IsAdmin ? "1" : "0")" data-active="@(u.IsActive ? "1" : "0")"
                                 data-self="@(u.Id == me ? "1" : "0")">تعديل</button>

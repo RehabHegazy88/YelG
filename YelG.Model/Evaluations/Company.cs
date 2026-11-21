@@ -47,6 +47,9 @@ namespace YelG.Model.Evaluations
         public string Overview { get; set; } = string.Empty;
 
         public ICollection<Evaluation> Evaluations { get; set; } = new List<Evaluation>();
+
+        /// <summary>The company's evaluation rounds, oldest first by <see cref="EvaluationRound.Number"/>.</summary>
+        public ICollection<EvaluationRound> Rounds { get; set; } = new List<EvaluationRound>();
         public ICollection<CompanyPartner> Partners { get; set; } = new List<CompanyPartner>();
         public ICollection<CompanyDocument> Documents { get; set; } = new List<CompanyDocument>();
         public ICollection<CompanyIssue> Issues { get; set; } = new List<CompanyIssue>();
