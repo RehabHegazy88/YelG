@@ -5,6 +5,8 @@
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     string Active(string c, string? a = null) => controller == c && (a is null || action == a) ? "side-link active" : "side-link";
     var isAdmin = User.IsAdmin();
+    var isClient = User.IsClient();
+    var tab = Context.Request.Query["tab"].ToString();
 }
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -24,18 +26,27 @@
     <aside class="app-sidebar" aria-label="القائمة الرئيسية">
         <div class="brand-block">
             <div class="brand">YELG Lens</div>
-            <h1>التقييم ونطاق العمل</h1>
+            <h1>@(isClient ? "بوابة العميل" : "التقييم ونطاق العمل")</h1>
         </div>
+        @if (isClient)
+        {
+            <p class="nav-label">بوابة العميل</p>
+            <a class="@Active("ClientPortal")" asp-controller="ClientPortal" asp-action="Index">
+                <span class="no">١</span><span>ملف شركتنا<small>المحاضر والمستندات</small></span>
+            </a>
+        }
+        else
+        {
         <p class="nav-label">مراحل العمل</p>
         <a class="@Active("Home")" asp-controller="Home" asp-action="Index">
             <span class="no">٠</span><span>الرئيسية<small>ملخص تقييماتك</small></span>
         </a>
-        @if (isAdmin)
-        {
-            <a class="@(controller is "Companies" or "CompanyFile" ? "side-link active" : "side-link")" asp-controller="Companies" asp-action="Index">
-                <span class="no">١</span><span>الشركات والمقيمون<small>إضافة الشركات وإسنادها</small></span>
-            </a>
-        }
+        <a class="@((controller is "Companies" && tab != CompanyTabs.Clients) || controller is "CompanyFile" ? "side-link active" : "side-link")" asp-controller="Companies" asp-action="Index">
+            <span class="no">١</span><span>الشركات<small>@(isAdmin ? "الملفات والمراحل والمقيمون" : "شركاتك وملفاتها")</small></span>
+        </a>
+        <a class="@(controller is "Companies" && tab == CompanyTabs.Clients ? "side-link active" : "side-link")" asp-controller="Companies" asp-action="Index" asp-route-tab="@CompanyTabs.Clients">
+            <span class="no">★</span><span>عملائي الحاليون<small>الشركات في مرحلة «عميل حالي»</small></span>
+        </a>
         <a class="@Active("Evaluations", "Index")" asp-controller="Evaluations" asp-action="Index">
             <span class="no">٢</span><span>تقييماتي<small>استيفاء تقييم الشركات</small></span>
         </a>
@@ -61,8 +72,9 @@
                 <span class="no">٨</span><span>الذكاء الاصطناعي<small>الـprompts والإعدادات وسجل الطلبات</small></span>
             </a>
         }
+        }
         <div class="userbox">
-            <div>المستخدم: <b>@User.DisplayName()</b><span class="role-badge">@(isAdmin ? "Admin" : "مستخدم")</span></div>
+            <div>المستخدم: <b>@User.DisplayName()</b><span class="role-badge">@(isAdmin ? "Admin" : isClient ? "عميل" : "مستخدم")</span></div>
             <div class="d-flex gap-2 mt-2">
                 <a class="btn btn-ghost btn-sm flex-grow-1 @(controller == "Account" ? "active" : "")" asp-controller="Account" asp-action="ChangePassword">تغيير كلمة المرور</a>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="flex-grow-1">
@@ -76,9 +88,9 @@
         <header class="topbar">
             <div>
                 <div class="eyebrow">YELG Lens</div>
-                <h2>نظام تقييم العملاء ونطاق العمل والمراجعة الداخلية</h2>
+                <h2>@(isClient ? "YELG Advisory — بوابة العميل" : "نظام تقييم العملاء ونطاق العمل والمراجعة الداخلية")</h2>
             </div>
-            <span class="chip">نموذج عمل داخلي</span>
+            @if (!isClient) { <span class="chip">نموذج عمل داخلي</span> }
         </header>
         <div class="page">
             <partial name="_Alerts" />

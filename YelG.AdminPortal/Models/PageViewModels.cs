@@ -5,8 +5,9 @@ namespace YelG.AdminPortal.Models
 {
     public sealed record HomeViewModel(IReadOnlyList<EvaluationListItem> MyEvaluations, int PendingApproval);
 
+    /// <param name="Users">For the reviewer pickers; empty for non-admins.</param>
     public sealed record CompaniesViewModel(
-        IReadOnlyList<CompanyListItem> Companies, IReadOnlyList<UserListItem> Users, IReadOnlyList<ActivityItem> Activities);
+        CompanyPage Page, IReadOnlyList<UserListItem> Users, IReadOnlyList<ActivityItem> Activities);
 
     public sealed record MyEvaluationsViewModel(IReadOnlyList<EvaluationListItem> Evaluations, IReadOnlyList<ActivityItem> Activities);
 
@@ -100,18 +101,31 @@ namespace YelG.AdminPortal.Models
         public const string Evaluations = "evaluations";
         public const string Issues = "issues";
         public const string Ai = "ai";
+        public const string Users = "users";
 
         public static readonly IReadOnlyList<(string Key, string Label)> All = new[]
         {
             (Profile, "البيانات الأساسية"), (Partners, "المؤسسون والمساهمون"), (Documents, "المستندات"),
-            (Meetings, "الاجتماعات"), (Evaluations, "التقييمات"), (Issues, "المشاكل والتوصيات"), (Ai, "تحليلات الذكاء الاصطناعي")
+            (Meetings, "الاجتماعات"), (Evaluations, "التقييمات"), (Issues, "المشاكل والتوصيات"), (Ai, "تحليلات الذكاء الاصطناعي"), (Users, "مستخدمو العميل")
         };
 
         public static string Normalize(string? tab) => All.Any(t => t.Key == tab) ? tab! : Profile;
     }
 
     /// <param name="Ai">The prompts linked to company files; loaded for the analysis tab only.</param>
-    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab, PromptPanel? Ai);
+    /// <param name="Users">The client's own accounts; loaded for their tab only (Admins).</param>
+    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab, PromptPanel? Ai, IReadOnlyList<CompanyUserItem>? Users = null);
+
+    public sealed class CompanyUserForm
+    {
+        public string? UserName { get; set; }
+        public string? DisplayName { get; set; }
+        public string? Password { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool CanViewMeetings { get; set; }
+        public bool CanViewDocuments { get; set; }
+        public bool CanUploadDocuments { get; set; }
+    }
 
     /// <param name="Meeting">Null for a new meeting.</param>
     public sealed record MeetingFormViewModel(long CompanyId, string CompanyName, MeetingItem? Meeting, string ContactName, string ContactEmail);
@@ -145,6 +159,9 @@ namespace YelG.AdminPortal.Models
         public CompanyDocumentKind Kind { get; set; } = CompanyDocumentKind.Other;
         public string? Notes { get; set; }
         public IFormFile? File { get; set; }
+
+        /// <summary>Staff uploads: let the company's own users see the document.</summary>
+        public bool ShareWithClient { get; set; }
     }
 
     public sealed class IssueForm

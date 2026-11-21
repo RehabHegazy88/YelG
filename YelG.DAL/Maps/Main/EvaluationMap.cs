@@ -24,6 +24,8 @@ namespace YelG.DAL.Access.Maps.Main
                 b.Property(x => x.ContactPhone).HasMaxLength(40).IsRequired();
                 b.Property(x => x.ContactEmail).HasMaxLength(200).IsRequired();
                 b.Property(x => x.Overview).HasMaxLength(2000).IsRequired();
+                b.Property(x => x.StatusNote).HasMaxLength(500).IsRequired();
+                b.HasIndex(x => new { x.Status, x.IsArchived });
                 b.HasIndex(x => new { x.Name, x.ActivityId }).IsUnique().HasFilter(SoftDelete.ActiveRowsFilter);
 
                 b.HasOne(x => x.Activity)

@@ -6,5 +6,11 @@ namespace YelG.DAL.Abstractions
         long? UserId { get; }
         string? UserName { get; }
         bool IsAdmin { get; }
+
+        /// <summary>A client account (a person from a client company): the client portal only.</summary>
+        bool IsClient { get; }
+
+        /// <summary>The client account's company; null for YELG's own users.</summary>
+        long? CompanyId { get; }
     }
 }

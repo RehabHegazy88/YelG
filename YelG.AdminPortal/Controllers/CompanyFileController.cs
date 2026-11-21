@@ -15,11 +15,13 @@ namespace YelG.AdminPortal.Controllers
     {
         private readonly ICompanyFileService _files;
         private readonly YelG.BLL.Services.Ai.IPromptService _prompts;
+        private readonly ICompanyUserService _companyUsers;
 
-        public CompanyFileController(ICompanyFileService files, YelG.BLL.Services.Ai.IPromptService prompts)
+        public CompanyFileController(ICompanyFileService files, YelG.BLL.Services.Ai.IPromptService prompts, ICompanyUserService companyUsers)
         {
             _files = files;
             _prompts = prompts;
+            _companyUsers = companyUsers;
         }
 
         public async Task<IActionResult> Index(long id, string? tab, CancellationToken ct)
@@ -29,7 +31,39 @@ namespace YelG.AdminPortal.Controllers
             var ai = current == CompanyFileTabs.Ai
                 ? await _prompts.PanelAsync(YelG.BLL.Services.Ai.CompanyDataset.DatasetKey, id, ct)
                 : null;
-            return View(new CompanyFilePageViewModel(file, current, ai));
+            if (current == CompanyFileTabs.Users && !User.IsAdmin()) current = CompanyFileTabs.Profile;
+            var users = current == CompanyFileTabs.Users ? await _companyUsers.ListAsync(id, ct) : null;
+            return View(new CompanyFilePageViewModel(file, current, ai, users));
+        }
+
+        // ---------------- the client's own accounts (Admins) ----------------
+
+        [HttpPost]
+        public async Task<IActionResult> AddUser(long id, CompanyUserForm form, CancellationToken ct)
+        {
+            await _companyUsers.CreateAsync(id, ToRequest(form), ct);
+            return Back(id, CompanyFileTabs.Users, "أُنشئ الحساب. أرسلي للمستخدم اسم الدخول وكلمة المرور المبدئية؛ سيُطلب منه تغييرها عند أول دخول.");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SaveUser(long id, CompanyUserForm form, CancellationToken ct) =>
+            Back(await _companyUsers.UpdateAsync(id, ToRequest(form), ct), CompanyFileTabs.Users, "تم حفظ حساب المستخدم.");
+
+        private static SaveCompanyUserRequest ToRequest(CompanyUserForm form) => new(
+            form.UserName, form.DisplayName, form.Password, form.IsActive, form.CanViewMeetings, form.CanViewDocuments, form.CanUploadDocuments);
+
+        // ---------------- what the client may see ----------------
+
+        [HttpPost]
+        public async Task<IActionResult> ShareDocument(long id, bool share, CancellationToken ct) =>
+            Back(await _files.ShareDocumentAsync(id, share, ct), CompanyFileTabs.Documents, share ? "المستند متاح الآن لمستخدمي العميل." : "حُجب المستند عن العميل.");
+
+        [HttpPost]
+        public async Task<IActionResult> ShareMeeting(long id, bool share, CancellationToken ct)
+        {
+            await _files.ShareMeetingAsync(id, share, ct);
+            TempData[Alerts.Success] = share ? "المحضر متاح الآن لمستخدمي العميل." : "حُجب المحضر عن العميل.";
+            return RedirectToAction(nameof(Minutes), new { id });
         }
 
         [HttpPost]
@@ -62,7 +96,8 @@ namespace YelG.AdminPortal.Controllers
         {
             await using var stream = form.File?.OpenReadStream() ?? Stream.Null;
             await _files.AddDocumentAsync(id,
-                new AddDocumentRequest(form.Title, form.Kind, form.Notes, form.File?.FileName ?? string.Empty, form.File?.Length ?? 0), stream, ct);
+                new AddDocumentRequest(form.Title, form.Kind, form.Notes, form.File?.FileName ?? string.Empty, form.File?.Length ?? 0,
+                    form.ShareWithClient), stream, ct);
             return Back(id, CompanyFileTabs.Documents, "تم إرفاق المستند.");
         }
 

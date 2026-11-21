@@ -37,7 +37,7 @@ namespace YelG.DAL.Seeding
         {
             await _db.Database.MigrateAsync(ct);
 
-            foreach (var role in new[] { AppRoles.Admin, AppRoles.User })
+            foreach (var role in new[] { AppRoles.Admin, AppRoles.User, AppRoles.Client })
             {
                 if (!await _roles.RoleExistsAsync(role))
                     await _roles.CreateAsync(new Role { Name = role, Type = AppRoles.TypeOf(role) });

@@ -1,6 +1,7 @@
 using YelG.Model.Auth;
 using YelG.Model.Basic;
 using YelG.Model.Companies;
+using YelG.Model.Enums;
 using YelG.Model.QuestionBank;
 
 namespace YelG.Model.Evaluations
@@ -15,6 +16,17 @@ namespace YelG.Model.Evaluations
         public long ActivityId { get; set; }
         public Activity Activity { get; set; } = null!;
         public bool IsActive { get; set; } = true;
+
+        /// <summary>The company's stage: under assessment, a current client, or rejected.</summary>
+        public CompanyStatus Status { get; set; } = CompanyStatus.UnderAssessment;
+        public DateTimeOffset? StatusChangedAt { get; set; }
+
+        /// <summary>Why the stage was changed (e.g. the reason for a rejection).</summary>
+        public string StatusNote { get; set; } = string.Empty;
+
+        /// <summary>Archived companies leave the working lists; their file stays as it is.</summary>
+        public bool IsArchived { get; set; }
+        public DateTimeOffset? ArchivedAt { get; set; }
 
         // ---- the company's file (profile); all optional
 

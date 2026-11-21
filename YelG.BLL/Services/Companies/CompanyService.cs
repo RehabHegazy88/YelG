@@ -2,6 +2,7 @@ using YelG.BLL.Common;
 using YelG.BLL.IRepository;
 using YelG.BLL.ViewModel;
 using YelG.DAL.Abstractions;
+using YelG.Model.Enums;
 using YelG.Model.Evaluations;
 using YelG.Model.QuestionBank;
 
@@ -116,6 +117,92 @@ namespace YelG.BLL.Services.Companies
             return new ReviewerAssignmentResult(company.Id, added, removed, locked, skipped);
         }
 
+        public const int PageSize = 12;
+
+        public async Task<CompanyPage> SearchAsync(CompanyFilter filter, CancellationToken ct = default)
+        {
+            var userId = _currentUser.RequireUserId();
+            var search = Text.Clean(filter.Search, 100);
+            var tab = CompanyTabs.Normalize(filter.Tab);
+            var sort = CompanySorts.Normalize(filter.Sort);
+            CompanyStatus? status = tab switch
+            {
+                CompanyTabs.Assessment => CompanyStatus.UnderAssessment,
+                CompanyTabs.Clients => CompanyStatus.CurrentClient,
+                CompanyTabs.Rejected => CompanyStatus.Rejected,
+                _ => null
+            };
+            var page = Math.Max(1, filter.Page);
+
+            CompanySearchResult Empty() => new(new List<Company>(), 0, new Dictionary<CompanyStatus, int>(), 0);
+            Task<CompanySearchResult> Load(int p) => _companies.SearchAsync(new CompanyQuery(
+                _currentUser.IsAdmin ? null : userId, search.Length == 0 ? null : search, status, tab == CompanyTabs.Archive,
+                filter.ActivityId, sort, (p - 1) * PageSize, PageSize), ct);
+
+            var result = await Load(page);
+            var pageCount = Math.Max(1, (int)Math.Ceiling(result.Total / (double)PageSize));
+            if (page > pageCount)
+            {
+                // a page past the end (the list shrank, or a typed number): show the last one
+                page = pageCount;
+                result = result.Total == 0 ? Empty() with { ByStatus = result.ByStatus, Archived = result.Archived } : await Load(page);
+            }
+
+            var counts = new Dictionary<string, int>
+            {
+                [CompanyTabs.All] = result.ByStatus.Values.Sum(),
+                [CompanyTabs.Assessment] = result.ByStatus.GetValueOrDefault(CompanyStatus.UnderAssessment),
+                [CompanyTabs.Clients] = result.ByStatus.GetValueOrDefault(CompanyStatus.CurrentClient),
+                [CompanyTabs.Rejected] = result.ByStatus.GetValueOrDefault(CompanyStatus.Rejected),
+                [CompanyTabs.Archive] = result.Archived
+            };
+            return new CompanyPage(result.Rows.Select(ToItem).ToList(), result.Total, page, PageSize, pageCount,
+                search, tab, filter.ActivityId, sort, counts);
+        }
+
+        public async Task SetStatusAsync(long companyId, CompanyStatus status, string? note, CancellationToken ct = default)
+        {
+            _currentUser.RequireAdmin();
+            if (!Enum.IsDefined(status)) throw new BusinessRuleException("مرحلة غير صالحة.");
+            var company = await _companies.GetAsync(companyId, ct) ?? throw new NotFoundException("الشركة المطلوبة غير موجودة.");
+
+            var reason = Text.Clean(note, 500);
+            if (status == CompanyStatus.Rejected && reason.Length < 3)
+                throw new BusinessRuleException("اكتبي سبب الرفض؛ يُحفظ في ملف الشركة.");
+            if (company.Status == status && company.StatusNote == reason) return;
+
+            _log.Add("COMPANY_STATUS", $"مرحلة {company.Name}: من «{Labels.Of(company.Status)}» إلى «{Labels.Of(status)}»" +
+                (reason.Length > 0 ? $" — {reason}" : ""));
+            company.Status = status;
+            company.StatusNote = reason;
+            company.StatusChangedAt = _clock.GetUtcNow();
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task SetArchivedAsync(long companyId, bool archived, CancellationToken ct = default)
+        {
+            _currentUser.RequireAdmin();
+            var company = await _companies.GetAsync(companyId, ct) ?? throw new NotFoundException("الشركة المطلوبة غير موجودة.");
+            if (company.IsArchived == archived) return;
+
+            company.IsArchived = archived;
+            company.ArchivedAt = archived ? _clock.GetUtcNow() : null;
+            _log.Add("COMPANY_ARCHIVE", archived ? $"أرشفة الشركة: {company.Name}" : $"إعادة الشركة من الأرشيف: {company.Name}");
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        private static CompanyListItem ToItem(Company c) => new(
+            c.Id,
+            c.Name,
+            c.ActivityId,
+            c.Activity.ArabicName,
+            c.Evaluations
+                .OrderBy(e => e.Reviewer.DisplayName)
+                .Select(e => new ReviewerSummary(e.ReviewerId, e.Reviewer.UserName ?? string.Empty,
+                    e.Reviewer.DisplayName, e.Reviewer.IsActive, e.Id, e.Status))
+                .ToList(),
+            c.LastModifiedDate.AsUtc(), c.Status, c.IsArchived);
+
         public async Task<List<CompanyListItem>> ListAsync(CancellationToken ct = default)
         {
             _currentUser.RequireAdmin();
@@ -149,6 +236,11 @@ namespace YelG.BLL.Services.Companies
                 if (!users.TryGetValue(id, out var user))
                 {
                     skipped.Add(new SkippedReviewer(id, "المستخدم غير موجود."));
+                    continue;
+                }
+                if (user.CompanyId is not null)
+                {
+                    skipped.Add(new SkippedReviewer(id, "حساب عميل، وليس من فريق YELG."));
                     continue;
                 }
                 if (!user.IsActive)

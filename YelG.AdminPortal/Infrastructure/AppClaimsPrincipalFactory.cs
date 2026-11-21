@@ -14,6 +14,9 @@ namespace YelG.AdminPortal.Infrastructure
         public const string DisplayNameClaim = "display_name";
         public const string MustChangePasswordClaim = "must_change_password";
 
+        /// <summary>A client account's company. Staff accounts do not carry it.</summary>
+        public const string CompanyClaim = "company_id";
+
         public AppClaimsPrincipalFactory(
             UserManager<User> userManager,
             RoleManager<Role> roleManager,
@@ -27,6 +30,7 @@ namespace YelG.AdminPortal.Infrastructure
             var identity = await base.GenerateClaimsAsync(user);
             identity.AddClaim(new Claim(DisplayNameClaim, string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName ?? "" : user.DisplayName));
             if (user.MustChangePassword) identity.AddClaim(new Claim(MustChangePasswordClaim, "true"));
+            if (user.CompanyId is { } companyId) identity.AddClaim(new Claim(CompanyClaim, companyId.ToString()));
             return identity;
         }
     }
@@ -43,5 +47,11 @@ namespace YelG.AdminPortal.Infrastructure
             user.HasClaim(AppClaimsPrincipalFactory.MustChangePasswordClaim, "true");
 
         public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(AppRoles.Admin);
+
+        /// <summary>A person from a client company: the client portal only.</summary>
+        public static bool IsClient(this ClaimsPrincipal user) => user.IsInRole(AppRoles.Client);
+
+        public static long? CompanyId(this ClaimsPrincipal user) =>
+            long.TryParse(user.FindFirstValue(AppClaimsPrincipalFactory.CompanyClaim), out var id) ? id : null;
     }
 }

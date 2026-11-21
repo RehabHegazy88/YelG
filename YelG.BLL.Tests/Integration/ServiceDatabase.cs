@@ -76,6 +76,8 @@ namespace YelG.BLL.Tests.Integration
             User admin = User("admin", "مدير النظام", true), reviewer = User("reviewer", "مقيم أول", true),
                  reviewer2 = User("reviewer2", "مقيم ثان", true), inactive = User("inactive", "حساب موقوف", false);
             context.Users.AddRange(admin, reviewer, reviewer2, inactive);
+            // client accounts are put in this role when an Admin creates them
+            context.Roles.Add(new Role { Name = AppRoles.Client, NormalizedName = AppRoles.Client.ToUpperInvariant(), Type = AppRoles.TypeOf(AppRoles.Client) });
             await context.SaveChangesAsync();
             (AdminId, ReviewerId, Reviewer2Id, InactiveId) = (admin.Id, reviewer.Id, reviewer2.Id, inactive.Id);
         }
@@ -104,6 +106,9 @@ namespace YelG.BLL.Tests.Integration
         public Session AsReviewer() => new(this, new TestUser(ReviewerId, false));
 
         public Session AsReviewer2() => new(this, new TestUser(Reviewer2Id, false));
+
+        /// <summary>A client account of a company (the client portal's user).</summary>
+        public Session AsClient(long userId, long companyId) => new(this, new TestUser(userId, false, companyId));
 
         internal YelgDbContext NewContext(ICurrentUser user) =>
             new(new DbContextOptionsBuilder<YelgDbContext>()
@@ -181,9 +186,10 @@ namespace YelG.BLL.Tests.Integration
         }
     }
 
-    public sealed record TestUser(long? UserId, bool IsAdmin) : ICurrentUser
+    public sealed record TestUser(long? UserId, bool IsAdmin, long? CompanyId = null) : ICurrentUser
     {
         public string? UserName => UserId?.ToString();
+        public bool IsClient => CompanyId is not null;
     }
 
     /// <summary>One request: its own DbContext and services, acting as one user.</summary>
@@ -208,6 +214,11 @@ namespace YelG.BLL.Tests.Integration
             ActivityLog = new ActivityLogService(log, new UserRepository(Context), user, clock);
             CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
 
+            var userRepository = new UserRepository(Context);
+            Users = new YelG.BLL.Services.Users.UserAdminService(AccountServiceTests.Users(Context), userRepository, log, unitOfWork, user, clock);
+            CompanyUsers = new CompanyUserService(AccountServiceTests.Users(Context), userRepository, companies, log, unitOfWork, user);
+            ClientPortal = new ClientPortalService(new CompanyFileRepository(Context), userRepository, database.Files, log, unitOfWork, user);
+
             var prompts = new PromptRepository(Context);
             var evaluationData = new EvaluationDataset(Evaluations, new QuestionBankService(questionBank), Scope);
             AiSettings = new AiSettingsService(prompts, database.Ai, database.Encryption, database.AiConfig, log, unitOfWork, user);
@@ -217,6 +228,9 @@ namespace YelG.BLL.Tests.Integration
         }
 
         public ICompanyFileService CompanyFiles { get; }
+        public YelG.BLL.Services.Users.IUserAdminService Users { get; }
+        public ICompanyUserService CompanyUsers { get; }
+        public IClientPortalService ClientPortal { get; }
         public IAiSettingsService AiSettings { get; }
         public IPromptService Prompts { get; }
         public IScopeAdvisorService Advisor { get; }

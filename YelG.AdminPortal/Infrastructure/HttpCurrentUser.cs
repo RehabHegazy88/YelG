@@ -15,5 +15,7 @@ namespace YelG.AdminPortal.Infrastructure
         public long? UserId => Principal?.UserId();
         public string? UserName => Principal?.Identity?.Name;
         public bool IsAdmin => Principal?.IsInRole(AppRoles.Admin) ?? false;
+        public bool IsClient => Principal?.IsClient() ?? false;
+        public long? CompanyId => Principal?.CompanyId();
     }
 }

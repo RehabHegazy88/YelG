@@ -38,6 +38,7 @@ namespace YelG.BLL.Services.Users
             var users = await _users.ListWithRolesAsync(ct);
 
             return users
+                .Where(x => x.User.CompanyId is null)   // client accounts are managed from their company's file
                 .Where(x => _currentUser.IsAdmin || x.User.IsActive)
                 .Select(x => new UserListItem(
                     x.User.Id, x.User.UserName ?? string.Empty, x.User.DisplayName,
@@ -74,6 +75,8 @@ namespace YelG.BLL.Services.Users
             var adminId = _currentUser.RequireAdmin();
             var user = await _userManager.FindByIdAsync(userId.ToString())
                 ?? throw new NotFoundException("المستخدم المطلوب غير موجود.");
+            if (user.CompanyId is not null)
+                throw new BusinessRuleException("هذا حساب عميل؛ يُدار من ملف شركته (تبويب «مستخدمو العميل»).");
             if (user.Id == adminId && (!request.IsActive || !request.IsAdmin))
                 throw new BusinessRuleException("لا يمكن إيقاف حسابك الحالي أو إزالة صلاحية Admin منه.");
 

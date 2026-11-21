@@ -23,6 +23,9 @@ namespace YelG.BLL.Repository.Users
                 .ToListAsync(ct);
         }
 
+        public Task<List<User>> ListByCompanyAsync(long companyId, CancellationToken ct = default) =>
+            _context.Users.AsNoTracking().Where(u => u.CompanyId == companyId).OrderBy(u => u.DisplayName).ToListAsync(ct);
+
         public async Task<List<(User User, List<string> Roles)>> ListWithRolesAsync(CancellationToken ct = default)
         {
             var users = await _context.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToListAsync(ct);

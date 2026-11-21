@@ -1,0 +1,60 @@
+@model MeetingMinutes
+@{
+    // The printable minutes sheet, shared by the staff page and the client portal.
+    var m = Model.Meeting;
+    var decisions = m.Decisions.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+<article class="minutes" lang="ar">
+    <header class="minutes-head">
+        <div>
+            <div class="minutes-brand">YELG Advisory</div>
+            <h1>محضر اجتماع</h1>
+        </div>
+        <div class="minutes-no">رقم <b class="num">@m.Number</b></div>
+    </header>
+
+    <table class="minutes-facts">
+        <tr><th>الشركة</th><td>@Model.CompanyName <span class="text-secondary">— @Model.ActivityName</span></td></tr>
+        <tr><th>الموضوع</th><td>@m.Subject</td></tr>
+        <tr><th>التاريخ والوقت</th><td class="num">@Labels.Date(m.HeldAt)</td></tr>
+        @if (m.Place.Length > 0)
+        {
+            <tr><th>المكان</th><td>@m.Place</td></tr>
+        }
+    </table>
+
+    <div class="minutes-cols">
+        @foreach (var side in new[] { MeetingSide.Company, MeetingSide.Yelg })
+        {
+            <section>
+                <h2>الحضور من @(side == MeetingSide.Company ? Model.CompanyName : "YELG Advisory")</h2>
+                <ul>
+                    @foreach (var a in m.Attendees.Where(a => a.Side == side))
+                    {
+                        <li><b>@a.Name</b>@if (a.Title.Length > 0){<span> — @a.Title</span>}</li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+
+    <section>
+        <h2>ملخص الاجتماع</h2>
+        <p class="minutes-text">@m.Summary</p>
+    </section>
+
+    @if (decisions.Length > 0)
+    {
+        <section>
+            <h2>القرارات والخطوات التالية</h2>
+            <ol>
+                @foreach (var line in decisions) { <li>@line.TrimStart('-', '•', '*', ' ')</li> }
+            </ol>
+        </section>
+    }
+
+    <footer class="minutes-foot">
+        <div><span>عن الشركة</span><i></i></div>
+        <div><span>عن YELG Advisory</span><i></i></div>
+    </footer>
+</article>

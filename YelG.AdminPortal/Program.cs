@@ -23,6 +23,7 @@ builder.Services
     {
         options.Filters.Add(new AuthorizeFilter());                       // every page needs a signed-in user
         options.Filters.Add(new MustChangePasswordFilter());              // temporary passwords are replaced first
+        options.Filters.Add(new ClientAreaFilter());                      // client accounts stay inside the client portal
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); // every POST, forms and AJAX
         options.Filters.Add<BusinessExceptionFilter>();
     })

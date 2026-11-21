@@ -38,6 +38,8 @@ namespace YelG.BLL
             services.AddScoped<IEvaluationScoringService, EvaluationScoringService>();
             services.AddScoped<IEvaluationService, EvaluationService>();
             services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<ICompanyUserService, CompanyUserService>();
+            services.AddScoped<IClientPortalService, ClientPortalService>();
             services.AddScoped<ICompanyFileService, CompanyFileService>();   // needs ICompanyFileStore and IMinutesMailer from the web project
             services.AddScoped<IScopeService, ScopeService>();
             services.AddScoped<IQuestionBankService, QuestionBankService>();

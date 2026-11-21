@@ -55,6 +55,16 @@ namespace YelG.Model.Auth
         public string VerificationCode { get; set; } = "0";
         public Gender? Gender { get; set; }
 
+        /// <summary>
+        /// Set for a client account: a person from that company, who signs in to the client portal only and
+        /// sees only what the three permissions below allow. Null for YELG's own users.
+        /// </summary>
+        public long? CompanyId { get; set; }
+
+        public bool ClientCanViewMeetings { get; set; }
+        public bool ClientCanViewDocuments { get; set; }
+        public bool ClientCanUploadDocuments { get; set; }
+
         /// <summary>Name shown across the app ("مقيم أول", "A. Abdalla").</summary>
         [MaxLength(150)]
         public string DisplayName { get; set; } = string.Empty;

@@ -22,6 +22,16 @@ namespace YelG.DAL.Access.Maps.Main
 
             builder.Entity<User>()
                 .HasIndex(x => x.DepartmentId);
+
+            // A client account belongs to one company (no navigation: the company is reached through the portal).
+            builder.Entity<User>()
+                .HasOne<YelG.Model.Evaluations.Company>()
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<User>()
+                .HasIndex(x => x.CompanyId);
         }
     
 }

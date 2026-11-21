@@ -11,6 +11,14 @@ namespace YelG.Model.Enums
         Other = 9
     }
 
+    /// <summary>Where a company stands with YELG. A new company starts under assessment.</summary>
+    public enum CompanyStatus
+    {
+        UnderAssessment = 0,
+        CurrentClient = 1,
+        Rejected = 2
+    }
+
     public enum CompanyIssueStatus
     {
         Open = 0,

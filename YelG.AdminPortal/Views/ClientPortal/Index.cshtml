@@ -1,0 +1,101 @@
+@using YelG.BLL.Services.Companies
+@model ClientPortalView
+@{
+    ViewData["Title"] = Model.CompanyName;
+}
+<div>
+    <h2 class="page-title">@Model.CompanyName</h2>
+    <p class="lead-text">مرحبًا @Model.UserName. هنا ما يشاركه فريق YELG Advisory مع شركتكم: محاضر الاجتماعات والمستندات.</p>
+</div>
+
+@if (Model.CanViewMeetings)
+{
+    <section class="panel mb-4">
+        <h3 class="h5 mb-3">محاضر الاجتماعات <span class="chip num">@Model.Meetings.Count</span></h3>
+        @if (Model.Meetings.Count == 0)
+        {
+            <div class="empty">لا توجد محاضر متاحة بعد.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table-y">
+                    <thead><tr><th>رقم</th><th>التاريخ</th><th>الموضوع</th><th>المكان</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in Model.Meetings)
+                        {
+                            <tr>
+                                <td class="num">@m.Number</td>
+                                <td class="num text-nowrap">@Labels.Date(m.HeldAt)</td>
+                                <td class="fw-semibold">@m.Subject</td>
+                                <td>@(m.Place.Length > 0 ? m.Place : "—")</td>
+                                <td class="text-end"><a class="btn btn-primary btn-sm" asp-action="Minutes" asp-route-id="@m.Id">قراءة المحضر</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (Model.CanViewDocuments)
+{
+    <section class="panel mb-4">
+        <h3 class="h5 mb-3">المستندات <span class="chip num">@Model.Documents.Count</span></h3>
+        @if (Model.CanUploadDocuments)
+        {
+            <form class="mb-3" asp-action="Upload" method="post" enctype="multipart/form-data" data-busy="جارٍ الرفع…">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" for="docKind">نوع المستند</label>
+                        <select class="form-select" id="docKind" name="Kind">
+                            @foreach (var kind in Enum.GetValues<CompanyDocumentKind>()) { <option value="@kind">@Labels.Of(kind)</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" for="docTitle">عنوان المستند</label>
+                        <input class="form-control" id="docTitle" name="Title" maxlength="200" placeholder="اختياري" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="docFile">الملف</label>
+                        <input class="form-control" id="docFile" name="File" type="file" accept="@CompanyFileType.Accept" required />
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-primary">رفع</button>
+                    </div>
+                </div>
+                <p class="small text-secondary mt-2 mb-0">PDF أو Word أو Excel أو PowerPoint أو صورة JPG/PNG، حتى @(CompanyFileType.MaxBytes / (1024 * 1024)) ميجابايت. يصل المستند مباشرة إلى فريق YELG.</p>
+            </form>
+        }
+        @if (Model.Documents.Count == 0)
+        {
+            <div class="empty">لا توجد مستندات متاحة بعد.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table-y">
+                    <thead><tr><th>المستند</th><th>النوع</th><th>الحجم</th><th>التاريخ</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.Documents)
+                        {
+                            <tr>
+                                <td><div class="fw-semibold">@d.Title</div><div class="small text-secondary" dir="ltr">@d.FileName</div></td>
+                                <td><span class="chip">@Labels.Of(d.Kind)</span>@if (d.UploadedByClient){<span class="chip">رفعته شركتكم</span>}</td>
+                                <td class="num text-nowrap">@Labels.FileSize(d.SizeBytes)</td>
+                                <td class="num text-nowrap">@Labels.Date(d.AddedAt)</td>
+                                <td class="text-end"><a class="btn btn-ghost btn-sm" asp-action="Download" asp-route-id="@d.Id">تنزيل</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@if (!Model.CanViewMeetings && !Model.CanViewDocuments)
+{
+    <div class="empty">لا توجد أقسام متاحة لحسابك حاليًا. تواصلوا مع فريق YELG.</div>
+}

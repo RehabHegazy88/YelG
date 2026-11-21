@@ -24,6 +24,12 @@ namespace YelG.BLL.Services.Companies
 
         Task<DocumentDownload> OpenDocumentAsync(long documentId, CancellationToken ct = default);
 
+        /// <summary>Lets the company's own users see a document in the client portal, or hides it again. Returns the company's id.</summary>
+        Task<long> ShareDocumentAsync(long documentId, bool share, CancellationToken ct = default);
+
+        /// <summary>Lets the company's own users read a meeting's minutes in the client portal, or hides them again.</summary>
+        Task ShareMeetingAsync(long meetingId, bool share, CancellationToken ct = default);
+
         /// <returns>The company's id.</returns>
         Task<long> DeleteDocumentAsync(long documentId, CancellationToken ct = default);
 

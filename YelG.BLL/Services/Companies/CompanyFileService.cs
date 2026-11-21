@@ -67,7 +67,8 @@ namespace YelG.BLL.Services.Companies
                 partners.Sum(p => p.SharePercent ?? 0),
                 company.Documents
                     .OrderBy(d => d.Kind).ThenByDescending(d => d.AddedDate)
-                    .Select(d => new DocumentItem(d.Id, d.Title, d.Kind, d.FileName, d.SizeBytes, d.Notes, d.AddedBy.DisplayName, d.AddedDate.AsUtc()))
+                    .Select(d => new DocumentItem(d.Id, d.Title, d.Kind, d.FileName, d.SizeBytes, d.Notes, d.AddedBy.DisplayName, d.AddedDate.AsUtc(),
+                        d.IsSharedWithClient, d.UploadedByClient))
                     .ToList(),
                 company.Issues
                     .OrderBy(i => i.Status).ThenByDescending(i => i.AddedDate)
@@ -77,7 +78,8 @@ namespace YelG.BLL.Services.Companies
                 evaluations.Where(e => e.CompanyId == companyId).ToList(),
                 CanEdit: true,
                 CanDelete: _currentUser.IsAdmin,
-                CanSendMinutes: _mailer.IsConfigured);
+                CanSendMinutes: _mailer.IsConfigured,
+                company.Status, company.StatusChangedAt, company.StatusNote, company.IsArchived);
         }
 
         public async Task<MeetingMinutes> GetMinutesAsync(long meetingId, CancellationToken ct = default)
@@ -178,9 +180,33 @@ namespace YelG.BLL.Services.Companies
             await RequireAccessAsync(companyId, ct);
             var company = await _files.GetCompanyAsync(companyId, ct) ?? throw NoCompany();
 
+            var (document, stored) = await PrepareDocumentAsync(companyId, request, content, _store, ct);
+            document.IsSharedWithClient = request.ShareWithClient;
+            try
+            {
+                _files.Add(document);
+                _log.Add("COMPANY_DOCUMENT_ADDED", $"إرفاق مستند في ملف {company.Name}: {document.Title}" +
+                    (document.IsSharedWithClient ? " (متاح للعميل)" : ""));
+                await _unitOfWork.SaveChangesAsync(ct);
+            }
+            catch
+            {
+                _store.Delete(stored);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Checks an upload (size, real type), stores the file and returns the document row, not yet added.
+        /// Shared with the client portal's upload. The caller deletes <c>Stored</c> if saving the row fails.
+        /// </summary>
+        internal static async Task<(CompanyDocument Document, string Stored)> PrepareDocumentAsync(
+            long companyId, AddDocumentRequest request, Stream content, ICompanyFileStore store, CancellationToken ct)
+        {
             if (request.Length <= 0) throw new BusinessRuleException("اختاري الملف المراد إرفاقه.");
             if (request.Length > CompanyFileType.MaxBytes)
                 throw new BusinessRuleException($"حجم الملف أكبر من {CompanyFileType.MaxBytes / (1024 * 1024)} ميجابايت.");
+            if (!Enum.IsDefined(request.Kind)) throw new BusinessRuleException("نوع المستند غير صالح.");
 
             var head = new byte[8];
             var read = await content.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, ct);
@@ -192,22 +218,33 @@ namespace YelG.BLL.Services.Companies
             var title = Text.Clean(request.Title, 200);
             if (title.Length == 0) title = Path.GetFileNameWithoutExtension(fileName);
 
-            var stored = await _store.SaveAsync(content, type.Extension, ct);
-            try
+            var stored = await store.SaveAsync(content, type.Extension, ct);
+            return (new CompanyDocument
             {
-                _files.Add(new CompanyDocument
-                {
-                    CompanyId = companyId, Title = title, Kind = request.Kind, FileName = fileName, StoredName = stored,
-                    ContentType = type.ContentType, SizeBytes = request.Length, Notes = Text.CleanMultiline(request.Notes, 1000)
-                });
-                _log.Add("COMPANY_DOCUMENT_ADDED", $"إرفاق مستند في ملف {company.Name}: {title}");
-                await _unitOfWork.SaveChangesAsync(ct);
-            }
-            catch
-            {
-                _store.Delete(stored);
-                throw;
-            }
+                CompanyId = companyId, Title = title, Kind = request.Kind, FileName = fileName, StoredName = stored,
+                ContentType = type.ContentType, SizeBytes = request.Length, Notes = Text.CleanMultiline(request.Notes, 1000)
+            }, stored);
+        }
+
+        /// <summary>Lets the company's own users see a document (client portal), or hides it from them again.</summary>
+        public async Task<long> ShareDocumentAsync(long documentId, bool share, CancellationToken ct = default)
+        {
+            var document = await _files.GetDocumentAsync(documentId, ct) ?? throw NoDocument();
+            await RequireAccessAsync(document.CompanyId, ct);
+            document.IsSharedWithClient = share;
+            _log.Add("COMPANY_SHARE", $"{(share ? "إتاحة مستند للعميل" : "حجب مستند عن العميل")} ({document.Company.Name}): {document.Title}");
+            await _unitOfWork.SaveChangesAsync(ct);
+            return document.CompanyId;
+        }
+
+        /// <summary>Lets the company's own users read a meeting's minutes (client portal), or hides them again.</summary>
+        public async Task ShareMeetingAsync(long meetingId, bool share, CancellationToken ct = default)
+        {
+            var meeting = await _files.GetMeetingAsync(meetingId, ct) ?? throw NoMeeting();
+            await RequireAccessAsync(meeting.CompanyId, ct);
+            meeting.IsSharedWithClient = share;
+            _log.Add("COMPANY_SHARE", $"{(share ? "إتاحة محضر للعميل" : "حجب محضر عن العميل")}: رقم {meeting.Number} مع {meeting.Company.Name}");
+            await _unitOfWork.SaveChangesAsync(ct);
         }
 
         public async Task<DocumentDownload> OpenDocumentAsync(long documentId, CancellationToken ct = default)
@@ -384,11 +421,11 @@ namespace YelG.BLL.Services.Companies
             meeting.CompanyId, meeting.Company.Name, meeting.Company.Activity.ArabicName, ToItem(meeting),
             CanEdit: true, CanSend: _mailer.IsConfigured);
 
-        private static MeetingItem ToItem(Meeting m) => new(
+        internal static MeetingItem ToItem(Meeting m) => new(
             m.Id, m.Number, m.HeldAt, m.Place, m.Subject, m.Summary, m.Decisions,
             m.Attendees.OrderBy(a => a.Side).ThenBy(a => a.SortOrder)
                 .Select(a => new AttendeeItem(a.Side, a.Name, a.Title, a.Email)).ToList(),
-            m.SentAt, m.SentTo);
+            m.SentAt, m.SentTo, m.IsSharedWithClient);
 
         private static bool IsEmail(string value) =>
             value.Length <= 200 && !value.Contains(' ') && MailAddress.TryCreate(value, out var address)

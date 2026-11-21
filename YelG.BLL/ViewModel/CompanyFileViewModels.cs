@@ -12,7 +12,7 @@ namespace YelG.BLL.ViewModel
 
     public sealed record DocumentItem(
         long Id, string Title, CompanyDocumentKind Kind, string FileName, long SizeBytes, string Notes,
-        string AddedByName, DateTimeOffset AddedAt);
+        string AddedByName, DateTimeOffset AddedAt, bool IsSharedWithClient = false, bool UploadedByClient = false);
 
     public sealed record IssueItem(
         long Id, string Problem, string Recommendation, CompanyIssueStatus Status, DateTimeOffset UpdatedAt);
@@ -21,7 +21,7 @@ namespace YelG.BLL.ViewModel
 
     public sealed record MeetingItem(
         long Id, int Number, DateTimeOffset HeldAt, string Place, string Subject, string Summary, string Decisions,
-        IReadOnlyList<AttendeeItem> Attendees, DateTimeOffset? SentAt, string? SentTo);
+        IReadOnlyList<AttendeeItem> Attendees, DateTimeOffset? SentAt, string? SentTo, bool IsSharedWithClient = false);
 
     /// <param name="CanEdit">The user may change the file: an Admin, or one of the company's reviewers.</param>
     /// <param name="CanDelete">Deleting from the file is for Admins.</param>
@@ -31,7 +31,31 @@ namespace YelG.BLL.ViewModel
         long Id, string Name, long ActivityId, string ActivityName, CompanyProfile Profile,
         IReadOnlyList<PartnerItem> Partners, decimal SharesTotal,
         IReadOnlyList<DocumentItem> Documents, IReadOnlyList<IssueItem> Issues, IReadOnlyList<MeetingItem> Meetings,
-        IReadOnlyList<EvaluationListItem> Evaluations, bool CanEdit, bool CanDelete, bool CanSendMinutes);
+        IReadOnlyList<EvaluationListItem> Evaluations, bool CanEdit, bool CanDelete, bool CanSendMinutes,
+        CompanyStatus Status = CompanyStatus.UnderAssessment, DateTimeOffset? StatusChangedAt = null, string StatusNote = "",
+        bool IsArchived = false);
+
+    // ---------------- the client's own accounts and portal ----------------
+
+    public sealed record CompanyUserItem(
+        long Id, string UserName, string DisplayName, bool IsActive, bool MustChangePassword,
+        bool CanViewMeetings, bool CanViewDocuments, bool CanUploadDocuments);
+
+    /// <param name="UserName">Used when creating; ignored on update.</param>
+    /// <param name="Password">Required when creating; on update, empty keeps the current password.</param>
+    public sealed record SaveCompanyUserRequest(
+        string? UserName, string? DisplayName, string? Password, bool IsActive,
+        bool CanViewMeetings, bool CanViewDocuments, bool CanUploadDocuments);
+
+    public sealed record ClientMeetingItem(long Id, int Number, DateTimeOffset HeldAt, string Subject, string Place);
+
+    public sealed record ClientDocumentItem(
+        long Id, string Title, CompanyDocumentKind Kind, string FileName, long SizeBytes, bool UploadedByClient, DateTimeOffset AddedAt);
+
+    /// <summary>What a client account sees: only its company, only what was shared, only what it is permitted.</summary>
+    public sealed record ClientPortalView(
+        string CompanyName, string UserName, bool CanViewMeetings, bool CanViewDocuments, bool CanUploadDocuments,
+        IReadOnlyList<ClientMeetingItem> Meetings, IReadOnlyList<ClientDocumentItem> Documents);
 
     /// <summary>One meeting's minutes, for the printable page and the email.</summary>
     public sealed record MeetingMinutes(
@@ -48,7 +72,9 @@ namespace YelG.BLL.ViewModel
 
     public sealed record SavePartnerRequest(string? Name, string? Position, bool IsFounder, decimal? SharePercent, string? Notes);
 
-    public sealed record AddDocumentRequest(string? Title, CompanyDocumentKind Kind, string? Notes, string FileName, long Length);
+    /// <param name="ShareWithClient">Staff uploads only: the company's own users may see the document.</param>
+    public sealed record AddDocumentRequest(string? Title, CompanyDocumentKind Kind, string? Notes, string FileName, long Length,
+        bool ShareWithClient = false);
 
     public sealed record SaveIssueRequest(string? Problem, string? Recommendation, CompanyIssueStatus Status);
 

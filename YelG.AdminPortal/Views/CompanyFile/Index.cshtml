@@ -16,26 +16,79 @@
         CompanyFileTabs.Evaluations => f.Evaluations.Count.ToString(),
         CompanyFileTabs.Issues => openIssues.ToString(),
         CompanyFileTabs.Ai => "",
+        CompanyFileTabs.Users => "",
         _ => ""
     };
+    var isAdmin = User.IsAdmin();
+    string StageCss(CompanyStatus s) => s switch { CompanyStatus.CurrentClient => "status ok", CompanyStatus.Rejected => "status back", _ => "status wait" };
     string IssueCss(CompanyIssueStatus s) => s switch { CompanyIssueStatus.Resolved => "status ok", CompanyIssueStatus.InProgress => "status wait", _ => "status back" };
 }
 <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
     <div>
-        <h2 class="page-title">@f.Name</h2>
+        <h2 class="page-title">@f.Name
+            <span class="@StageCss(f.Status) align-middle">@Labels.Of(f.Status)</span>
+            @if (f.IsArchived) { <span class="status align-middle">مؤرشفة</span> }
+        </h2>
         <p class="lead-text mb-3">ملف الشركة — @f.ActivityName. كل ما يخص الشركة في مكان واحد: بياناتها، مؤسسوها ومساهموها، أوراقها، اجتماعاتها ومحاضرها، تقييماتها، ومشاكلها والتوصيات عليها.</p>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        @if (User.IsAdmin())
+        <a class="btn btn-ghost" asp-controller="Companies" asp-action="Index">كل الشركات</a>
+        @if (isAdmin)
         {
-            <a class="btn btn-ghost" asp-controller="Companies" asp-action="Index">كل الشركات</a>
+            <button type="button" class="btn btn-ghost" data-bs-toggle="modal" data-bs-target="#stageModal">تغيير المرحلة</button>
         }
         <a class="btn btn-primary" asp-action="Meeting" asp-route-id="@f.Id">تسجيل اجتماع</a>
     </div>
 </div>
 
+@if (f.StatusNote.Length > 0 || f.IsArchived)
+{
+    <div class="notice @(f.Status == CompanyStatus.Rejected ? "warn" : "")">
+        <b>@(f.IsArchived ? "مؤرشفة" : Labels.Of(f.Status))</b>
+        <span>
+            @if (f.StatusNote.Length > 0) { <text>@f.StatusNote </text> }
+            @if (f.StatusChangedAt is not null) { <span class="text-secondary">(<span class="num">@Labels.Date(f.StatusChangedAt)</span>)</span> }
+            @if (f.IsArchived) { <text> الشركة خارج القوائم اليومية؛ ملفها كما هو.</text> }
+        </span>
+    </div>
+}
+
+@if (isAdmin)
+{
+    <div class="modal fade" id="stageModal" tabindex="-1" aria-labelledby="stageTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title h5" id="stageTitle">مرحلة الشركة</h3>
+                    <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <form asp-controller="Companies" asp-action="Status" asp-route-id="@f.Id" method="post">
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold" for="stageStatus">المرحلة</label>
+                        <select class="form-select mb-3" id="stageStatus" name="status">
+                            @foreach (var s in Enum.GetValues<CompanyStatus>()) { <option value="@s" selected="@(s == f.Status)">@Labels.Of(s)</option> }
+                        </select>
+                        <label class="form-label fw-semibold" for="stageNote">ملاحظة</label>
+                        <textarea class="form-control" id="stageNote" name="note" rows="3" maxlength="500" placeholder="سبب التغيير. مطلوبة عند الرفض.">@f.StatusNote</textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-primary">حفظ المرحلة</button>
+                    </div>
+                </form>
+                <form class="modal-footer justify-content-between" asp-controller="Companies" asp-action="Archive" asp-route-id="@f.Id" method="post"
+                      data-confirm="@(f.IsArchived ? null : "أرشفة الشركة؟ تخرج من القوائم اليومية ويبقى ملفها كما هو، ويمكن إعادتها.")">
+                    <input type="hidden" name="archived" value="@(f.IsArchived ? "false" : "true")" />
+                    <span class="small text-secondary">@(f.IsArchived ? "الشركة مؤرشفة." : "الأرشفة تُخرج الشركة من القوائم اليومية دون حذف شيء.")</span>
+                    <button type="submit" class="btn @(f.IsArchived ? "btn-ok" : "btn-danger-soft") btn-sm">@(f.IsArchived ? "إعادة من الأرشيف" : "أرشفة الشركة")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="file-tabs" role="tablist" aria-label="أقسام ملف الشركة">
-    @foreach (var (key, label) in CompanyFileTabs.All)
+    @foreach (var (key, label) in CompanyFileTabs.All.Where(t => t.Key != CompanyFileTabs.Users || isAdmin))
     {
         <a class="file-tab @(Model.Tab == key ? "on" : "")" asp-action="Index" asp-route-id="@f.Id" asp-route-tab="@key"
            role="tab" aria-selected="@(Model.Tab == key ? "true" : "false")">@label@if (Count(key).Length > 0){<span class="n">@Count(key)</span>}</a>
@@ -200,9 +253,15 @@
                     <label class="form-label fw-semibold" for="docFile">الملف</label>
                     <input class="form-control" id="docFile" name="File" type="file" accept="@CompanyFileType.Accept" required />
                 </div>
-                <div class="col-md-9">
+                <div class="col-md-6">
                     <label class="form-label fw-semibold" for="docNotes">ملاحظات</label>
                     <input class="form-control" id="docNotes" name="Notes" maxlength="1000" />
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="docShare" name="ShareWithClient" value="true" />
+                        <label class="form-check-label" for="docShare">متاح لمستخدمي العميل</label>
+                    </div>
                 </div>
                 <div class="col-md-3 d-grid">
                     <button type="submit" class="btn btn-primary">إرفاق المستند</button>
@@ -218,7 +277,7 @@
         {
             <div class="table-wrap">
                 <table class="table-y">
-                    <thead><tr><th>المستند</th><th>النوع</th><th>الحجم</th><th>أرفقه</th><th>التاريخ</th><th></th></tr></thead>
+                    <thead><tr><th>المستند</th><th>النوع</th><th>الحجم</th><th>أرفقه</th><th>التاريخ</th><th>العميل</th><th></th></tr></thead>
                     <tbody>
                         @foreach (var d in f.Documents)
                         {
@@ -226,8 +285,14 @@
                                 <td><div class="fw-semibold">@d.Title</div><div class="small text-secondary" dir="ltr">@d.FileName</div>@if (d.Notes.Length > 0){<div class="small text-secondary">@d.Notes</div>}</td>
                                 <td><span class="chip">@Labels.Of(d.Kind)</span></td>
                                 <td class="num text-nowrap">@Labels.FileSize(d.SizeBytes)</td>
-                                <td>@d.AddedByName</td>
+                                <td>@d.AddedByName@if (d.UploadedByClient){<div><span class="chip crit">رفعه العميل</span></div>}</td>
                                 <td class="num text-nowrap">@Labels.Date(d.AddedAt)</td>
+                                <td>
+                                    <form asp-action="ShareDocument" asp-route-id="@d.Id" method="post">
+                                        <input type="hidden" name="share" value="@(d.IsSharedWithClient ? "false" : "true")" />
+                                        <button type="submit" class="status @(d.IsSharedWithClient ? "ok" : "") border-0" title="@(d.IsSharedWithClient ? "اضغطي للحجب عن العميل" : "اضغطي لإتاحته للعميل")">@(d.IsSharedWithClient ? "متاح له" : "غير متاح")</button>
+                                    </form>
+                                </td>
                                 <td class="text-nowrap text-end">
                                     <a class="btn btn-ghost btn-sm" asp-action="Download" asp-route-id="@d.Id">تنزيل</a>
                                     @if (f.CanDelete)
@@ -261,6 +326,7 @@
                                 <div class="small text-secondary">محضر رقم <b class="num">@m.Number</b> · <span class="num">@Labels.Date(m.HeldAt)</span>@if (m.Place.Length > 0){<text> · @m.Place</text>}</div>
                                 <h3 class="h5 mb-1 mt-1">@m.Subject</h3>
                             </div>
+                            @if (m.IsSharedWithClient) { <span class="status ok">متاح للعميل</span> }
                             @if (m.SentAt is not null)
                             {
                                 <span class="status ok" title="@m.SentTo">أُرسل @Labels.Date(m.SentAt)</span>
@@ -394,6 +460,110 @@
         </div>
         break;
 
+    case CompanyFileTabs.Users:
+        var users = Model.Users ?? Array.Empty<CompanyUserItem>();
+        <div class="notice">
+            <b>بوابة العميل</b>
+            <span>حسابات لأشخاص من الشركة نفسها. يدخل كل منهم بحسابه إلى بوابة خاصة يرى فيها من ملف شركته ما تسمح به صلاحياته فقط، وما حددتِه «متاحًا للعميل» من المحاضر والمستندات. لا يرى أي شيء آخر في النظام.</span>
+        </div>
+        <div class="d-flex justify-content-end mb-3">
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userNew">إضافة مستخدم للعميل</button>
+        </div>
+        @if (users.Count == 0)
+        {
+            <div class="empty">لا توجد حسابات لهذا العميل بعد.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table-y">
+                    <thead><tr><th>الاسم</th><th>اسم الدخول</th><th>الصلاحيات</th><th>الحالة</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var u in users)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@u.DisplayName</td>
+                                <td dir="ltr" class="text-end">@u.UserName</td>
+                                <td>
+                                    @if (u.CanViewMeetings) { <span class="chip">محاضر الاجتماعات</span> }
+                                    @if (u.CanViewDocuments) { <span class="chip">المستندات</span> }
+                                    @if (u.CanUploadDocuments) { <span class="chip">رفع مستندات</span> }
+                                </td>
+                                <td>
+                                    <span class="status @(u.IsActive ? "ok" : "back")">@(u.IsActive ? "نشط" : "موقوف")</span>
+                                    @if (u.MustChangePassword) { <span class="status wait">كلمة مرور مؤقتة</span> }
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-ghost btn-sm" data-user-edit data-id="@u.Id" data-name="@u.DisplayName" data-login="@u.UserName"
+                                            data-active="@(u.IsActive ? "1" : "0")" data-meetings="@(u.CanViewMeetings ? "1" : "0")"
+                                            data-documents="@(u.CanViewDocuments ? "1" : "0")" data-upload="@(u.CanUploadDocuments ? "1" : "0")">تعديل</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @foreach (var mode in new[] { "New", "Edit" })
+        {
+            var isNew = mode == "New";
+            <div class="modal fade" id="user@(mode)" tabindex="-1" aria-labelledby="user@(mode)Title" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <form class="modal-content" method="post" id="user@(mode)Form" asp-action="@(isNew ? "AddUser" : "SaveUser")" asp-route-id="@(isNew ? f.Id : 0)" autocomplete="off">
+                        <div class="modal-header">
+                            <h3 class="modal-title h5" id="user@(mode)Title">@(isNew ? "إضافة مستخدم للعميل" : "تعديل مستخدم العميل")</h3>
+                            <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="u@(mode)Name">الاسم</label>
+                                <input class="form-control" id="u@(mode)Name" name="DisplayName" maxlength="100" required />
+                            </div>
+                            @if (isNew)
+                            {
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold" for="uNewLogin">اسم الدخول</label>
+                                    <input class="form-control" id="uNewLogin" name="UserName" maxlength="80" dir="ltr" required autocomplete="off" />
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="small text-secondary">اسم الدخول: <b dir="ltr" id="uEditLogin"></b></p>
+                            }
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold" for="u@(mode)Password">@(isNew ? "كلمة مرور مبدئية" : "كلمة مرور جديدة (اختياري)")</label>
+                                <input class="form-control" id="u@(mode)Password" name="Password" type="password" dir="ltr" autocomplete="new-password" required="@isNew" />
+                                <div class="small text-secondary mt-1">مؤقتة: يُطلب من المستخدم تغييرها عند أول دخول.@(isNew ? "" : " اتركيها فارغة للإبقاء على الحالية.")</div>
+                            </div>
+                            <label class="form-label fw-semibold">الصلاحيات</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="u@(mode)Meetings" name="CanViewMeetings" value="true" checked="@isNew" />
+                                <label class="form-check-label" for="u@(mode)Meetings">قراءة محاضر الاجتماعات المتاحة للعميل</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="u@(mode)Documents" name="CanViewDocuments" value="true" checked="@isNew" />
+                                <label class="form-check-label" for="u@(mode)Documents">تنزيل المستندات المتاحة للعميل</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="u@(mode)Upload" name="CanUploadDocuments" value="true" />
+                                <label class="form-check-label" for="u@(mode)Upload">رفع مستندات جديدة</label>
+                            </div>
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="u@(mode)Active" name="IsActive" value="true" checked />
+                                <label class="form-check-label" for="u@(mode)Active">الحساب نشط</label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                            <button type="submit" class="btn btn-primary">حفظ</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        break;
+
     case CompanyFileTabs.Ai:
         <p class="small text-secondary">تحليلات يكتبها النموذج من ملف الشركة: بياناتها، هيكل الملكية، المشاكل والتوصيات، محاضر الاجتماعات، ونتائج التقييمات. لا تُرسل أسماء الشركة أو الأشخاص.</p>
         <partial name="_PromptPanel" model="new PromptPanelViewModel(Model.Ai!, aiReturnUrl)" />
@@ -418,6 +588,24 @@
                 };
                 document.querySelector('[data-partner-new]')?.addEventListener('click', () => set({}));
                 document.querySelectorAll('[data-partner-edit]').forEach(b => b.addEventListener('click', () => set(b.dataset)));
+            }
+
+            // the client's accounts: the edit modal is filled from the row
+            const userEdit = document.getElementById('userEdit');
+            if (userEdit) {
+                const modal = new bootstrap.Modal(userEdit);
+                document.querySelectorAll('[data-user-edit]').forEach(b => b.addEventListener('click', () => {
+                    const d = b.dataset;
+                    document.getElementById('userEditForm').action = '/CompanyFile/SaveUser/' + d.id;
+                    document.getElementById('uEditName').value = d.name;
+                    document.getElementById('uEditLogin').textContent = d.login;
+                    document.getElementById('uEditPassword').value = '';
+                    document.getElementById('uEditMeetings').checked = d.meetings === '1';
+                    document.getElementById('uEditDocuments').checked = d.documents === '1';
+                    document.getElementById('uEditUpload').checked = d.upload === '1';
+                    document.getElementById('uEditActive').checked = d.active === '1';
+                    modal.show();
+                }));
             }
 
             // problems and recommendations

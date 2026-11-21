@@ -30,7 +30,7 @@ namespace YelG.BLL.Services.Users
 
         public async Task ChangePasswordAsync(string currentPassword, string newPassword, string? address, CancellationToken ct = default)
         {
-            var user = await _userManager.FindByIdAsync(_currentUser.RequireUserId().ToString())
+            var user = await _userManager.FindByIdAsync(_currentUser.RequireSignedIn().ToString())
                 ?? throw new ForbiddenException("انتهت الجلسة. سجّلي الدخول مرة أخرى.");
             var userName = user.UserName ?? string.Empty;
 

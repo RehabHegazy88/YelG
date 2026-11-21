@@ -45,6 +45,12 @@ namespace YelG.Model.Companies
 
         public string ContentType { get; set; } = string.Empty;
         public long SizeBytes { get; set; }
+
+        /// <summary>The company's own users (the client portal) may see and download it.</summary>
+        public bool IsSharedWithClient { get; set; }
+
+        /// <summary>Uploaded from the client portal by one of the company's users.</summary>
+        public bool UploadedByClient { get; set; }
     }
 
     /// <summary>A problem found at the company and what YELG recommends about it.</summary>
@@ -82,6 +88,9 @@ namespace YelG.Model.Companies
         /// <summary>When the minutes were last emailed, and to whom (addresses separated by "; ").</summary>
         public DateTimeOffset? SentAt { get; set; }
         public string? SentTo { get; set; }
+
+        /// <summary>The company's own users (the client portal) may read these minutes.</summary>
+        public bool IsSharedWithClient { get; set; }
 
         public ICollection<MeetingAttendee> Attendees { get; set; } = new List<MeetingAttendee>();
     }

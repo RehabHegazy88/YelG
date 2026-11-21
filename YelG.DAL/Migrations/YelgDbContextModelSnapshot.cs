@@ -595,6 +595,18 @@ namespace YelG.DAL.Migrations
                     b.Property<DateTime?>("BirthDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("ClientCanUploadDocuments")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ClientCanViewDocuments")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ClientCanViewMeetings")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("CompanyId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -689,6 +701,8 @@ namespace YelG.DAL.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("DepartmentId");
 
                     b.HasIndex("NormalizedEmail")
@@ -707,6 +721,9 @@ namespace YelG.DAL.Migrations
                             Id = 1L,
                             AccessFailedCount = 0,
                             AddedDate = new DateTime(2026, 10, 20, 0, 0, 0, 0, DateTimeKind.Utc),
+                            ClientCanUploadDocuments = false,
+                            ClientCanViewDocuments = false,
+                            ClientCanViewMeetings = false,
                             ConcurrencyStamp = "7c1f8d1e-5d5b-4f4e-9a51-000000000001",
                             DisplayName = "النظام",
                             EmailConfirmed = false,
@@ -840,6 +857,9 @@ namespace YelG.DAL.Migrations
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
 
+                    b.Property<bool>("IsSharedWithClient")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
@@ -865,6 +885,9 @@ namespace YelG.DAL.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("UploadedByClient")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -1031,6 +1054,9 @@ namespace YelG.DAL.Migrations
 
                     b.Property<DateTimeOffset>("HeldAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsSharedWithClient")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("LastModifiedDate")
                         .HasColumnType("datetime2");
@@ -1209,6 +1235,9 @@ namespace YelG.DAL.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("CommercialRegistrationNo")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1241,6 +1270,9 @@ namespace YelG.DAL.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("LastModifiedDate")
                         .HasColumnType("datetime2");
 
@@ -1266,6 +1298,17 @@ namespace YelG.DAL.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("StatusNote")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("TaxRegistrationNo")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1287,6 +1330,8 @@ namespace YelG.DAL.Migrations
                     b.HasIndex("Name", "ActivityId")
                         .IsUnique()
                         .HasFilter("[Deleted] = 0");
+
+                    b.HasIndex("Status", "IsArchived");
 
                     b.ToTable("Companies", (string)null);
                 });
@@ -2324,6 +2369,11 @@ namespace YelG.DAL.Migrations
 
             modelBuilder.Entity("YelG.Model.Auth.User", b =>
                 {
+                    b.HasOne("YelG.Model.Evaluations.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("YelG.Model.Auth.Department", "Department")
                         .WithMany("Users")
                         .HasForeignKey("DepartmentId")

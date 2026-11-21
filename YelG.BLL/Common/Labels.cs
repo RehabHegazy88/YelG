@@ -108,6 +108,13 @@ namespace YelG.BLL.Common
 
         public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YELG" : "افتراض مبدئي";
 
+        public static string Of(CompanyStatus status) => status switch
+        {
+            CompanyStatus.CurrentClient => "عميل حالي",
+            CompanyStatus.Rejected => "مرفوضة",
+            _ => "تحت التقييم"
+        };
+
         public static string Of(CompanyDocumentKind kind) => kind switch
         {
             CompanyDocumentKind.CommercialRegister => "السجل التجاري",
