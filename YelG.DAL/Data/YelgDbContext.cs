@@ -53,6 +53,8 @@ namespace YelG.DAL.Data
         public DbSet<PromptTemplate> PromptTemplates => Set<PromptTemplate>();
         public DbSet<PromptRun> PromptRuns => Set<PromptRun>();
         public DbSet<ScopeSuggestion> ScopeSuggestions => Set<ScopeSuggestion>();
+        public DbSet<AiSettings> AiSettings => Set<AiSettings>();
+        public DbSet<PromptResult> PromptResults => Set<PromptResult>();
 
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 

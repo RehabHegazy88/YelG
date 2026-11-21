@@ -94,6 +94,11 @@ namespace YelG.BLL.Tests.Integration
         /// <summary>Stands in for Claude: answers with whatever the test set, and keeps what it was sent.</summary>
         public ScriptedAiClient Ai { get; } = new();
 
+        /// <summary>The system's encryption (a random key for this run) and the configuration's AI defaults (none).</summary>
+        public YelG.DAL.Access.Helpers.IEncryptionService Encryption { get; } =
+            new YelG.DAL.Access.Helpers.EncryptionService(new YelG.DAL.Access.Helpers.EncryptionOptions { Key = YelG.DAL.Access.Helpers.EncryptionService.GenerateKey() });
+        public AiConfigDefaults AiConfig { get; } = new();
+
         public Session AsAdmin() => new(this, new TestUser(AdminId, true));
 
         public Session AsReviewer() => new(this, new TestUser(ReviewerId, false));
@@ -142,17 +147,25 @@ namespace YelG.BLL.Tests.Integration
 
     public sealed class ScriptedAiClient : IAiClient
     {
-        public bool IsConfigured { get; set; } = true;
-
         /// <summary>Given the request, the answer to return (or an exception to throw).</summary>
-        public Func<AiJsonRequest, AiJsonResult> Answer { get; set; } = _ => new AiJsonResult("{\"suggestions\":[]}", false, "test-model", 10, 5);
+        public Func<AiCallRequest, AiCallResult> Answer { get; set; } = _ => new AiCallResult("{\"suggestions\":[]}", false, "test-model", 10, 5);
 
-        public List<AiJsonRequest> Requests { get; } = new();
+        public List<AiCallRequest> Requests { get; } = new();
 
-        public Task<AiJsonResult> CompleteJsonAsync(AiJsonRequest request, CancellationToken ct = default)
+        /// <summary>The keys and models VerifyAsync was asked about; a key starting with "bad" is refused.</summary>
+        public List<(string ApiKey, string Model)> Verified { get; } = new();
+
+        public Task<AiCallResult> CompleteAsync(AiCallRequest request, CancellationToken ct = default)
         {
             lock (Requests) Requests.Add(request);
             return Task.FromResult(Answer(request));
+        }
+
+        public Task VerifyAsync(string apiKey, string model, CancellationToken ct = default)
+        {
+            lock (Verified) Verified.Add((apiKey, model));
+            if (apiKey.StartsWith("bad", StringComparison.Ordinal)) throw new YelG.BLL.Common.BusinessRuleException("مفتاح الخدمة غير صحيح.");
+            return Task.CompletedTask;
         }
     }
 
@@ -193,13 +206,18 @@ namespace YelG.BLL.Tests.Integration
             TaskLibrary = new TaskLibraryAdminService(new ScopeRepository(Context), questionBank, log, unitOfWork, user, clock);
             Exports = new ExcelExportService(evaluations, questionBank, new ScopeRepository(Context), log, new UserRepository(Context), unitOfWork, user, clock);
             ActivityLog = new ActivityLogService(log, new UserRepository(Context), user, clock);
-            Prompts = new PromptService(new PromptRepository(Context), database.Ai, log, unitOfWork, user, clock);
-            Advisor = new ScopeAdvisorService(Prompts, new PromptRepository(Context), Evaluations, new QuestionBankService(questionBank),
-                Scope, log, unitOfWork, user, clock);
             CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
+
+            var prompts = new PromptRepository(Context);
+            var evaluationData = new EvaluationDataset(Evaluations, new QuestionBankService(questionBank), Scope);
+            AiSettings = new AiSettingsService(prompts, database.Ai, database.Encryption, database.AiConfig, log, unitOfWork, user);
+            Prompts = new PromptService(prompts, database.Ai, AiSettings, new IPromptDataset[] { evaluationData, new CompanyDataset(CompanyFiles) },
+                log, unitOfWork, user, clock);
+            Advisor = new ScopeAdvisorService(Prompts, prompts, Evaluations, evaluationData, log, unitOfWork, user, clock);
         }
 
         public ICompanyFileService CompanyFiles { get; }
+        public IAiSettingsService AiSettings { get; }
         public IPromptService Prompts { get; }
         public IScopeAdvisorService Advisor { get; }
 

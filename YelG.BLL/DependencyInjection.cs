@@ -47,7 +47,11 @@ namespace YelG.BLL
             services.AddScoped<IAccountService, AccountService>();
             services.AddScoped<IExcelExportService, ExcelExportService>();
             services.AddScoped<IActivityLogService, ActivityLogService>();
-            services.AddScoped<IPromptService, PromptService>();             // needs IAiClient from the web project
+            services.AddScoped<IAiSettingsService, AiSettingsService>();     // needs IAiClient and AiConfigDefaults from the web project
+            services.AddScoped<EvaluationDataset>();
+            services.AddScoped<IPromptDataset>(sp => sp.GetRequiredService<EvaluationDataset>());
+            services.AddScoped<IPromptDataset, CompanyDataset>();
+            services.AddScoped<IPromptService, PromptService>();
             services.AddScoped<IScopeAdvisorService, ScopeAdvisorService>();
 
             return services;

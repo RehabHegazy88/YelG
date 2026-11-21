@@ -17,12 +17,14 @@ namespace YelG.AdminPortal.Controllers
         private readonly IScopeService _scope;
         private readonly IEvaluationService _evaluations;
         private readonly IScopeAdvisorService _advisor;
+        private readonly IPromptService _prompts;
 
-        public ScopeController(IScopeService scope, IEvaluationService evaluations, IScopeAdvisorService advisor)
+        public ScopeController(IScopeService scope, IEvaluationService evaluations, IScopeAdvisorService advisor, IPromptService prompts)
         {
             _scope = scope;
             _evaluations = evaluations;
             _advisor = advisor;
+            _prompts = prompts;
         }
 
         public async Task<IActionResult> Index(long id, CancellationToken ct)
@@ -36,15 +38,15 @@ namespace YelG.AdminPortal.Controllers
                     || evaluation.Status is EvaluationStatus.Submitted or EvaluationStatus.Approved);
 
             return View(new ScopePageViewModel(evaluation, scope, canEdit, await _scope.PriceAsync(scope, ct),
-                await _advisor.ListAsync(id, ct)));
+                await _advisor.ListAsync(id, ct), await _prompts.PanelAsync(EvaluationDataset.DatasetKey, id, ct)));
         }
 
         /// <summary>Admin: asks the AI module for extra tasks. The generated tasks are never changed.</summary>
         [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
-        public async Task<IActionResult> Suggest(long id, CancellationToken ct)
+        public async Task<IActionResult> Suggest(long id, string? key, CancellationToken ct)
         {
-            var added = await _advisor.SuggestAsync(id, ct);
+            var added = await _advisor.SuggestAsync(id, key, ct);
             TempData[Alerts.Success] = added == 0
                 ? "راجع النموذج التقييم ولم يجد مهامًا إضافية يوصي بها."
                 : $"أضاف النموذج {added} توصية بمهام إضافية. راجعيها واقبلي المناسب منها.";

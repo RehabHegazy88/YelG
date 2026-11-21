@@ -17,16 +17,37 @@ namespace YelG.AdminPortal.Models
 
     /// <param name="Price">First-year price, or null while rates are missing or some task has no hours.</param>
     /// <param name="Suggestions">Tasks the AI module suggests adding; decided by Admins, never changing the generated tasks.</param>
+    /// <param name="Ai">The prompts linked to evaluations, with what they wrote about this one.</param>
     public sealed record ScopePageViewModel(EvaluationDetails Evaluation, ScopeResult Scope, bool CanEdit, decimal? Price,
-        ScopeSuggestions Suggestions);
+        IReadOnlyList<ScopeSuggestionItem> Suggestions, PromptPanel Ai);
 
-    public sealed record PromptsViewModel(IReadOnlyList<PromptTemplateItem> Templates, IReadOnlyList<PromptRunItem> Runs, bool IsAvailable);
+    public sealed record PromptsViewModel(IReadOnlyList<PromptTemplateItem> Templates, IReadOnlyList<PromptRunItem> Runs, AiSettingsView Settings);
+
+    /// <param name="Template">Null for a new prompt.</param>
+    public sealed record PromptEditViewModel(PromptTemplateItem? Template, IReadOnlyList<DatasetItem> Datasets,
+        IReadOnlyList<YelG.BLL.Services.Ai.AiModel> Models);
+
+    /// <param name="ReturnUrl">Where a run goes back to (the record's own screen).</param>
+    public sealed record PromptPanelViewModel(PromptPanel Panel, string ReturnUrl);
 
     public sealed class PromptForm
     {
+        public string? Title { get; set; }
+        public string? Description { get; set; }
+        public string? Dataset { get; set; }
+        public YelG.Model.Enums.PromptOutputKind OutputKind { get; set; }
+        public string? Model { get; set; }
         public string? SystemPrompt { get; set; }
         public string? Instructions { get; set; }
         public bool IsActive { get; set; }
+    }
+
+    public sealed class AiSettingsForm
+    {
+        public string? ApiKey { get; set; }
+        public bool RemoveKey { get; set; }
+        public string? Model { get; set; }
+        public int MaxTokens { get; set; } = 16000;
     }
 
     /// <summary>Posted by the company forms (create / edit / reviewers).</summary>
@@ -78,17 +99,19 @@ namespace YelG.AdminPortal.Models
         public const string Meetings = "meetings";
         public const string Evaluations = "evaluations";
         public const string Issues = "issues";
+        public const string Ai = "ai";
 
         public static readonly IReadOnlyList<(string Key, string Label)> All = new[]
         {
             (Profile, "البيانات الأساسية"), (Partners, "المؤسسون والمساهمون"), (Documents, "المستندات"),
-            (Meetings, "الاجتماعات"), (Evaluations, "التقييمات"), (Issues, "المشاكل والتوصيات")
+            (Meetings, "الاجتماعات"), (Evaluations, "التقييمات"), (Issues, "المشاكل والتوصيات"), (Ai, "تحليلات الذكاء الاصطناعي")
         };
 
         public static string Normalize(string? tab) => All.Any(t => t.Key == tab) ? tab! : Profile;
     }
 
-    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab);
+    /// <param name="Ai">The prompts linked to company files; loaded for the analysis tab only.</param>
+    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab, PromptPanel? Ai);
 
     /// <param name="Meeting">Null for a new meeting.</param>
     public sealed record MeetingFormViewModel(long CompanyId, string CompanyName, MeetingItem? Meeting, string ContactName, string ContactEmail);

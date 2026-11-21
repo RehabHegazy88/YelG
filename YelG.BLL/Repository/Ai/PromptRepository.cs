@@ -42,6 +42,23 @@ namespace YelG.BLL.Repository.Ai
         public Task<ScopeSuggestion?> GetSuggestionAsync(long suggestionId, CancellationToken ct = default) =>
             _context.ScopeSuggestions.Include(s => s.Evaluation).FirstOrDefaultAsync(s => s.Id == suggestionId, ct);
 
+        public Task<AiSettings?> GetSettingsAsync(CancellationToken ct = default) =>
+            _context.AiSettings.OrderBy(s => s.Id).FirstOrDefaultAsync(ct);
+
+        public Task<List<PromptResult>> ListResultsAsync(string dataset, long entityId, CancellationToken ct = default)
+        {
+            return _context.PromptResults
+                .AsNoTracking()
+                .Include(r => r.AddedBy)
+                .Where(r => r.Dataset == dataset && r.EntityId == entityId)
+                .OrderByDescending(r => r.Id)
+                .ToListAsync(ct);
+        }
+
+        public void Add(AiSettings settings) => _context.AiSettings.Add(settings);
+        public void Add(PromptResult result) => _context.PromptResults.Add(result);
+        public void Remove(PromptTemplate template) => _context.PromptTemplates.Remove(template);
+
         public void Add(PromptTemplate template) => _context.PromptTemplates.Add(template);
         public void Add(PromptRun run) => _context.PromptRuns.Add(run);
         public void Add(ScopeSuggestion suggestion) => _context.ScopeSuggestions.Add(suggestion);

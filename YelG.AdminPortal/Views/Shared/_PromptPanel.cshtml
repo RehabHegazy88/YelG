@@ -1,0 +1,65 @@
+@model PromptPanelViewModel
+@{
+    // The text prompts linked to a dataset, on the screen of one of its records: run each, and read what it wrote.
+    var panel = Model.Panel;
+    var prompts = panel.Items.Where(i => i.OutputKind == PromptOutputKind.Text).ToList();
+}
+@if (!panel.IsAvailable)
+{
+    <div class="notice warn">
+        <b>الخدمة غير مفعّلة</b>
+        <span>لم يُضف مفتاح خدمة الذكاء الاصطناعي بعد.@if (panel.CanRun){<text> أضيفيه من <a asp-controller="Prompts" asp-action="Settings">الإعدادات</a>.</text>}</span>
+    </div>
+}
+@if (prompts.Count == 0)
+{
+    <div class="empty">
+        لا توجد prompts تحليل مربوطة بهذه البيانات.
+        @if (panel.CanRun){<div class="mt-2"><a class="btn btn-primary btn-sm" asp-controller="Prompts" asp-action="New">إنشاء prompt</a></div>}
+    </div>
+}
+else
+{
+    <div class="ai-list">
+        @foreach (var p in prompts)
+        {
+            var latest = p.Results.FirstOrDefault();
+            <article class="ai-prompt">
+                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div>
+                        <h5>@p.Title</h5>
+                        @if (p.Description.Length > 0){<p class="small text-secondary mb-0">@p.Description</p>}
+                    </div>
+                    @if (panel.CanRun && panel.IsAvailable)
+                    {
+                        <form asp-controller="Prompts" asp-action="Run" asp-route-id="@p.Key" method="post" data-busy="جارٍ التحليل…">
+                            <input type="hidden" name="entityId" value="@panel.EntityId" />
+                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                            <button type="submit" class="btn btn-primary btn-sm">@(latest is null ? "تشغيل" : "تشغيل من جديد")</button>
+                        </form>
+                    }
+                </div>
+                @if (latest is not null)
+                {
+                    <div class="ai-result">@latest.Text</div>
+                    <div class="small text-secondary mt-1">شغّله @latest.ByName · <span class="num">@Labels.Date(latest.At)</span></div>
+                    @if (p.Results.Count > 1)
+                    {
+                        <details class="mt-2">
+                            <summary class="small text-secondary">نتائج سابقة (@(p.Results.Count - 1))</summary>
+                            @foreach (var old in p.Results.Skip(1))
+                            {
+                                <div class="small text-secondary mt-2"><span class="num">@Labels.Date(old.At)</span> · @old.ByName</div>
+                                <div class="ai-result old">@old.Text</div>
+                            }
+                        </details>
+                    }
+                }
+                else
+                {
+                    <p class="small text-secondary mt-2 mb-0">لم يُشغَّل على هذا السجل بعد.</p>
+                }
+            </article>
+        }
+    </div>
+}

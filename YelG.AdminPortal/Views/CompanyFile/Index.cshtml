@@ -7,6 +7,7 @@
     var founders = f.Partners.Where(x => x.IsFounder).ToList();
     var shareholders = f.Partners.Where(x => x.SharePercent is not null).ToList();
     var openIssues = f.Issues.Count(i => i.Status != CompanyIssueStatus.Resolved);
+    var aiReturnUrl = Url.Action("Index", "CompanyFile", new { id = f.Id, tab = CompanyFileTabs.Ai });
     string Count(string tab) => tab switch
     {
         CompanyFileTabs.Partners => f.Partners.Count.ToString(),
@@ -14,6 +15,7 @@
         CompanyFileTabs.Meetings => f.Meetings.Count.ToString(),
         CompanyFileTabs.Evaluations => f.Evaluations.Count.ToString(),
         CompanyFileTabs.Issues => openIssues.ToString(),
+        CompanyFileTabs.Ai => "",
         _ => ""
     };
     string IssueCss(CompanyIssueStatus s) => s switch { CompanyIssueStatus.Resolved => "status ok", CompanyIssueStatus.InProgress => "status wait", _ => "status back" };
@@ -390,6 +392,11 @@
                 </form>
             </div>
         </div>
+        break;
+
+    case CompanyFileTabs.Ai:
+        <p class="small text-secondary">تحليلات يكتبها النموذج من ملف الشركة: بياناتها، هيكل الملكية، المشاكل والتوصيات، محاضر الاجتماعات، ونتائج التقييمات. لا تُرسل أسماء الشركة أو الأشخاص.</p>
+        <partial name="_PromptPanel" model="new PromptPanelViewModel(Model.Ai!, aiReturnUrl)" />
         break;
 }
 

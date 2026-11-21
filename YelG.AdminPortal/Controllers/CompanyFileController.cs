@@ -14,11 +14,23 @@ namespace YelG.AdminPortal.Controllers
     public class CompanyFileController : Controller
     {
         private readonly ICompanyFileService _files;
+        private readonly YelG.BLL.Services.Ai.IPromptService _prompts;
 
-        public CompanyFileController(ICompanyFileService files) => _files = files;
+        public CompanyFileController(ICompanyFileService files, YelG.BLL.Services.Ai.IPromptService prompts)
+        {
+            _files = files;
+            _prompts = prompts;
+        }
 
-        public async Task<IActionResult> Index(long id, string? tab, CancellationToken ct) =>
-            View(new CompanyFilePageViewModel(await _files.GetAsync(id, ct), CompanyFileTabs.Normalize(tab)));
+        public async Task<IActionResult> Index(long id, string? tab, CancellationToken ct)
+        {
+            var file = await _files.GetAsync(id, ct);
+            var current = CompanyFileTabs.Normalize(tab);
+            var ai = current == CompanyFileTabs.Ai
+                ? await _prompts.PanelAsync(YelG.BLL.Services.Ai.CompanyDataset.DatasetKey, id, ct)
+                : null;
+            return View(new CompanyFilePageViewModel(file, current, ai));
+        }
 
         [HttpPost]
         public async Task<IActionResult> Profile(long id, ProfileForm form, CancellationToken ct)

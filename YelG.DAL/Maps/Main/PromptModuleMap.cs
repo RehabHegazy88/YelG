@@ -18,6 +18,42 @@ namespace YelG.DAL.Access.Maps.Main
                 b.Property(x => x.Description).HasMaxLength(500).IsRequired();
                 b.Property(x => x.SystemPrompt).HasMaxLength(4000).IsRequired();
                 b.Property(x => x.Instructions).HasMaxLength(8000).IsRequired();
+                b.Property(x => x.Dataset).HasMaxLength(40).IsRequired();
+                b.Property(x => x.Model).HasMaxLength(80);
+            });
+        }
+    }
+
+    public class AiSettingsMap : IMap
+    {
+        public void Visit(ModelBuilder builder)
+        {
+            builder.Entity<AiSettings>(b =>
+            {
+                b.ToTable("AiSettings");
+                b.Property(x => x.ApiKeyCipher).HasMaxLength(1000);
+                b.Property(x => x.KeyHint).HasMaxLength(8).IsRequired();
+                b.Property(x => x.Model).HasMaxLength(80).IsRequired();
+            });
+        }
+    }
+
+    public class PromptResultMap : IMap
+    {
+        public void Visit(ModelBuilder builder)
+        {
+            builder.Entity<PromptResult>(b =>
+            {
+                b.ToTable("PromptResults");
+                b.Property(x => x.TemplateKey).HasMaxLength(80).IsRequired();
+                b.Property(x => x.PromptTitle).HasMaxLength(150).IsRequired();
+                b.Property(x => x.Dataset).HasMaxLength(40).IsRequired();
+                b.Property(x => x.Text).IsRequired();
+                b.HasIndex(x => new { x.Dataset, x.EntityId });
+                b.HasOne(x => x.PromptRun)
+                    .WithMany()
+                    .HasForeignKey(x => x.PromptRunId)
+                    .OnDelete(DeleteBehavior.SetNull);
             });
         }
     }

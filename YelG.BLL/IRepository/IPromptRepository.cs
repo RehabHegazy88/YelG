@@ -17,6 +17,16 @@ namespace YelG.BLL.IRepository
 
         Task<ScopeSuggestion?> GetSuggestionAsync(long suggestionId, CancellationToken ct = default);
 
+        /// <summary>The single settings row (tracked), or null before anything was saved.</summary>
+        Task<AiSettings?> GetSettingsAsync(CancellationToken ct = default);
+
+        /// <summary>What text prompts wrote about one record, newest first, with who ran them.</summary>
+        Task<List<PromptResult>> ListResultsAsync(string dataset, long entityId, CancellationToken ct = default);
+
+        void Add(AiSettings settings);
+        void Add(PromptResult result);
+        void Remove(PromptTemplate template);
+
         void Add(PromptTemplate template);
         void Add(PromptRun run);
         void Add(ScopeSuggestion suggestion);

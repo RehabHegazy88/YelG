@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Anthropic;
 using Anthropic.Exceptions;
@@ -8,82 +9,101 @@ using YelG.BLL.Services.Ai;
 namespace YelG.AdminPortal.Infrastructure
 {
     /// <summary>
-    /// "Ai" settings. The key belongs in user-secrets or an environment variable (Ai__ApiKey), never in
-    /// appsettings.json. Without a key the AI features stay switched off and say so.
-    /// </summary>
-    public sealed class AiOptions
-    {
-        public string? ApiKey { get; set; }
-        public string Model { get; set; } = "claude-opus-5-5";
-        public long MaxTokens { get; set; } = 16000;
-    }
-
-    /// <summary>
-    /// Calls Claude through the official Anthropic SDK and asks for JSON in a given schema (structured
-    /// outputs), so the answer always parses. The beta messages endpoint is used for server-side fallback:
-    /// a request the model declines is retried by Anthropic on the fallback model it recommends.
+    /// Calls Claude through the official Anthropic SDK. The key and the model come with every call (from the
+    /// AI settings screen). With a JSON schema the answer is structured output, so it always parses; without
+    /// one it is plain text. The beta messages endpoint is used for server-side fallback: a request the model
+    /// declines is retried by Anthropic on the fallback model it recommends.
     /// </summary>
     public sealed class AnthropicAiClient : IAiClient
     {
         private const string FallbackBeta = "server-side-fallback-2026-07-01";
 
-        private readonly AiOptions _options;
-        private readonly ILogger<AnthropicAiClient> _logger;
-        private readonly Lazy<AnthropicClient> _client;
+        /// <summary>Claude Haiku 5.5 has no server-side fallback; sending the parameter changes nothing there.</summary>
+        private const string NoFallbackModel = "claude-haiku-5-5";
 
-        public AnthropicAiClient(AiOptions options, ILogger<AnthropicAiClient> logger)
+        private readonly ILogger<AnthropicAiClient> _logger;
+
+        // One SDK client per key (they hold the HTTP connections); a changed key simply gets a new one.
+        private readonly ConcurrentDictionary<string, AnthropicClient> _clients = new();
+
+        public AnthropicAiClient(ILogger<AnthropicAiClient> logger)
         {
-            _options = options;
             _logger = logger;
-            _client = new Lazy<AnthropicClient>(() => new AnthropicClient { ApiKey = _options.ApiKey });
         }
 
-        public bool IsConfigured => !string.IsNullOrWhiteSpace(_options.ApiKey);
-
-        public async Task<AiJsonResult> CompleteJsonAsync(AiJsonRequest request, CancellationToken ct = default)
+        public Task<AiCallResult> CompleteAsync(AiCallRequest request, CancellationToken ct = default) => GuardAsync(async () =>
         {
-            var schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(request.JsonSchema)
-                ?? throw new InvalidOperationException("The JSON schema is empty.");
+            var parameters = new MessageCreateParams
+            {
+                Model = request.Model,
+                MaxTokens = request.MaxTokens,
+                System = request.System,
+                OutputConfig = new BetaOutputConfig
+                {
+                    Effort = Effort.Medium,
+                    Format = request.JsonSchema is null
+                        ? null
+                        : new BetaJsonOutputFormat
+                        {
+                            Schema = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(request.JsonSchema)
+                                ?? throw new InvalidOperationException("The JSON schema is empty."),
+                        },
+                },
+                Messages = [new BetaUserMessageParam { Content = request.User }],
+            };
+            if (request.Model != NoFallbackModel)
+                parameters = parameters with { Betas = [FallbackBeta], Fallbacks = new Default() };
 
+            var response = await ClientFor(request.ApiKey).Beta.Messages.Create(parameters, cancellationToken: ct);
+
+            var refused = response.StopReason == BetaStopReason.Refusal;
+            if (!refused && response.StopReason == BetaStopReason.MaxTokens)
+                throw new BusinessRuleException("رد النموذج أطول من الحد المسموح فانقطع. زيدي «الحد الأقصى لطول الرد» في الإعدادات، أو اطلبي ردًا أقصر في نص الـprompt.");
+
+            var text = refused
+                ? null
+                : string.Concat(response.Content.Select(b => b.Value).OfType<BetaTextBlock>().Select(t => t.Text));
+            return new AiCallResult(text, refused, response.Model, response.Usage.InputTokens, response.Usage.OutputTokens);
+        });
+
+        public Task VerifyAsync(string apiKey, string model, CancellationToken ct = default) => GuardAsync(async () =>
+        {
+            // Reading the model's description proves the key works and may use this model, and costs nothing.
+            await ClientFor(apiKey).Models.Retrieve(model, cancellationToken: ct);
+            return true;
+        });
+
+        private AnthropicClient ClientFor(string apiKey) => _clients.GetOrAdd(apiKey, key => new AnthropicClient { ApiKey = key });
+
+        /// <summary>Turns the SDK's errors into plain Arabic messages; the cause goes to the server log (never the key).</summary>
+        private async Task<T> GuardAsync<T>(Func<Task<T>> call)
+        {
             try
             {
-                var response = await _client.Value.Beta.Messages.Create(new MessageCreateParams
-                {
-                    Model = _options.Model,
-                    MaxTokens = _options.MaxTokens,
-                    Betas = [FallbackBeta],
-                    Fallbacks = new Default(),
-                    System = request.System,
-                    OutputConfig = new BetaOutputConfig
-                    {
-                        Effort = Effort.Medium,
-                        Format = new BetaJsonOutputFormat { Schema = schema },
-                    },
-                    Messages = [new BetaUserMessageParam { Content = request.User }],
-                }, cancellationToken: ct);
-
-                var refused = response.StopReason == BetaStopReason.Refusal;
-                var json = refused
-                    ? null
-                    : string.Concat(response.Content.Select(b => b.Value).OfType<BetaTextBlock>().Select(t => t.Text));
-                if (!refused && response.StopReason == BetaStopReason.MaxTokens)
-                    throw new BusinessRuleException("رد النموذج أطول من الحد المسموح فانقطع. قلّلي المطلوب في نص القالب وحاولي مرة أخرى.");
-
-                return new AiJsonResult(json, refused, response.Model, response.Usage.InputTokens, response.Usage.OutputTokens);
+                return await call();
+            }
+            catch (AnthropicUnauthorizedException ex)
+            {
+                _logger.LogWarning(ex, "The AI provider rejected the API key");
+                throw new BusinessRuleException("مفتاح الخدمة غير صحيح أو أُلغي. راجعيه في إعدادات الذكاء الاصطناعي.");
+            }
+            catch (AnthropicForbiddenException ex)
+            {
+                _logger.LogWarning(ex, "The AI provider refused access");
+                throw new BusinessRuleException("هذا المفتاح لا يملك صلاحية استخدام النموذج المختار. اختاري نموذجًا آخر أو راجعي حساب Anthropic.");
+            }
+            catch (AnthropicNotFoundException ex)
+            {
+                _logger.LogWarning(ex, "The AI model was not found");
+                throw new BusinessRuleException("النموذج المختار غير متاح لهذا الحساب. اختاري نموذجًا آخر من الإعدادات.");
             }
             catch (AnthropicRateLimitException ex)
             {
                 _logger.LogWarning(ex, "The AI provider is rate limiting requests");
-                throw new BusinessRuleException("خدمة الذكاء الاصطناعي مشغولة الآن. حاولي مرة أخرى بعد دقيقة.");
-            }
-            catch (AnthropicUnauthorizedException ex)
-            {
-                _logger.LogError(ex, "The AI provider rejected the API key");
-                throw new BusinessRuleException("مفتاح خدمة الذكاء الاصطناعي غير صحيح أو منتهي. يراجعه مسؤول النظام في الإعدادات.");
+                throw new BusinessRuleException("خدمة الذكاء الاصطناعي مشغولة الآن أو تجاوز الحساب حدّه. حاولي مرة أخرى بعد دقيقة.");
             }
             catch (AnthropicApiException ex)
             {
-                // The cause goes to the server log; the user sees a plain message (never the key or the request).
                 _logger.LogError(ex, "The AI request failed");
                 throw new BusinessRuleException("تعذّر الحصول على رد من خدمة الذكاء الاصطناعي الآن. حاولي مرة أخرى بعد قليل.");
             }

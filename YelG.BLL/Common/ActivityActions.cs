@@ -75,7 +75,11 @@ namespace YelG.BLL.Common
 
             new("EXPORT_EXCEL", "تصدير Excel", Exports),
 
-            new("PROMPT_TEMPLATE_UPDATE", "تعديل قالب", Ai),
+            new("AI_SETTINGS_UPDATE", "تعديل إعدادات الذكاء الاصطناعي", Ai),
+            new("PROMPT_TEMPLATE_CREATE", "إضافة prompt", Ai),
+            new("PROMPT_TEMPLATE_UPDATE", "تعديل prompt", Ai),
+            new("PROMPT_TEMPLATE_DELETE", "حذف prompt", Ai),
+            new("AI_PROMPT_RUN", "تشغيل prompt", Ai),
             new("AI_SCOPE_SUGGESTED", "طلب توصيات لنطاق العمل", Ai),
             new("AI_SCOPE_DECIDED", "قرار في توصية", Ai),
 

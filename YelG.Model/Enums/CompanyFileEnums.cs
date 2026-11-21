@@ -37,6 +37,15 @@ namespace YelG.Model.Enums
         Refused = 2
     }
 
+    public enum PromptOutputKind
+    {
+        /// <summary>A written analysis or note.</summary>
+        Text = 0,
+
+        /// <summary>Tasks suggested for an evaluation's scope of work.</summary>
+        ScopeTasks = 1
+    }
+
     public enum ScopeSuggestionStatus
     {
         Suggested = 0,

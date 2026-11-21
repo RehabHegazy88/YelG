@@ -320,3 +320,11 @@ h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 700; color: 
 .ai-item p { font-size: 13px; color: var(--color-text-2); margin: 0 0 8px; white-space: pre-line; }
 .ai-acts { display: flex; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 700px) { .ai-item { grid-template-columns: minmax(0, 1fr); } }
+.ai-prompt { padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.ai-prompt h5 { font-size: 15px; margin: 0 0 2px; }
+.ai-result { margin-top: 12px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--neutral-50); border: 1px solid var(--color-border);
+  font-size: 14px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-result.old { background: transparent; font-size: 13px; color: var(--color-text-2); margin-top: 4px; }
+.model-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.model-option { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; background: var(--color-surface); }
+.model-option:has(input:checked) { border-color: var(--turquoise-500); background: var(--turquoise-50); }

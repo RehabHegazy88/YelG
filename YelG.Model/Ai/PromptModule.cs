@@ -26,6 +26,49 @@ namespace YelG.Model.Ai
 
         /// <summary>A switched-off prompt cannot be run; its feature says so.</summary>
         public bool IsActive { get; set; } = true;
+
+        /// <summary>The data the prompt reads (a dataset key: "evaluation", "company"); it is offered on that data's screen.</summary>
+        public string Dataset { get; set; } = string.Empty;
+
+        /// <summary>What the answer becomes: a written text kept with the record, or tasks suggested for a scope of work.</summary>
+        public PromptOutputKind OutputKind { get; set; } = PromptOutputKind.Text;
+
+        /// <summary>The model for this prompt; null uses the one chosen in the AI settings.</summary>
+        public string? Model { get; set; }
+
+        /// <summary>Shipped with the system (can be reset, not deleted). Admins add their own beside these.</summary>
+        public bool IsBuiltIn { get; set; }
+    }
+
+    /// <summary>
+    /// The AI module's settings (one row): the provider's API key, kept encrypted, and the default model.
+    /// </summary>
+    public class AiSettings : MainBaseEntity<User>
+    {
+        /// <summary>The API key encrypted with the system's encryption key; never shown again after it is saved.</summary>
+        public string? ApiKeyCipher { get; set; }
+
+        /// <summary>The key's last four characters, to recognise which key is stored.</summary>
+        public string KeyHint { get; set; } = string.Empty;
+
+        public string Model { get; set; } = string.Empty;
+        public int MaxTokens { get; set; } = 16000;
+    }
+
+    /// <summary>What a text prompt wrote about a record (an evaluation, a company). Kept, so the history stays.</summary>
+    public class PromptResult : MainBaseEntity<User>
+    {
+        public string TemplateKey { get; set; } = string.Empty;
+
+        /// <summary>The prompt's title when it ran (the prompt may be renamed or deleted later).</summary>
+        public string PromptTitle { get; set; } = string.Empty;
+
+        public string Dataset { get; set; } = string.Empty;
+        public long EntityId { get; set; }
+        public string Text { get; set; } = string.Empty;
+
+        public long? PromptRunId { get; set; }
+        public PromptRun? PromptRun { get; set; }
     }
 
     /// <summary>One call to the model: who asked, for what, how much it used and how it ended. Never the data sent.</summary>

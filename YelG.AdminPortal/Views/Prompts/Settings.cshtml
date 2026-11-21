@@ -1,0 +1,85 @@
+@model AiSettingsView
+@{
+    ViewData["Title"] = "إعدادات الذكاء الاصطناعي";
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">إعدادات الذكاء الاصطناعي</h2>
+        <p class="lead-text mb-3">مفتاح الخدمة (API key) من حساب Anthropic، والنموذج الذي تعمل به الـprompts ما لم يُحدَّد لأحدها نموذج خاص.</p>
+    </div>
+    <a class="btn btn-ghost" asp-action="Index">رجوع</a>
+</div>
+
+<form class="panel mb-3" asp-action="Settings" method="post" autocomplete="off">
+    <h3 class="h6 mb-3">مفتاح الخدمة</h3>
+    @if (Model.KeyFromConfig)
+    {
+        <div class="notice"><b>مفتاح من إعدادات الخادم</b><span>لا يوجد مفتاح محفوظ هنا؛ يُستخدم المفتاح الذي ضبطه مسؤول النظام على الخادم. إذا حفظتِ مفتاحًا هنا يُستخدم هو.</span></div>
+    }
+    else if (Model.HasKey)
+    {
+        <div class="notice"><b>مفتاح محفوظ</b><span>ينتهي بـ <b dir="ltr">@Model.KeyHint</b>. محفوظ مشفّرًا ولا يُعرض مرة أخرى. اتركي الحقل فارغًا للإبقاء عليه.</span></div>
+    }
+    else
+    {
+        <div class="notice warn"><b>لا يوجد مفتاح</b><span>خصائص الذكاء الاصطناعي متوقفة حتى يُضاف المفتاح. تحصلين عليه من console.anthropic.com ← API Keys.</span></div>
+    }
+    @if (!Model.CanStoreKey)
+    {
+        <div class="notice warn"><b>لا يمكن الحفظ الآن</b><span>مفتاح تشفير النظام (Encryption:Key) غير مضبوط على الخادم، فلا يمكن تخزين مفتاح الخدمة مشفّرًا. يضبطه مسؤول النظام أولًا.</span></div>
+    }
+    <div class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label fw-semibold" for="ApiKey">@(Model.HasKey && !Model.KeyFromConfig ? "مفتاح جديد (لاستبدال المحفوظ)" : "المفتاح")</label>
+            <input class="form-control" id="ApiKey" name="ApiKey" type="password" maxlength="300" dir="ltr" autocomplete="new-password"
+                   placeholder="sk-ant-…" disabled="@(!Model.CanStoreKey)" />
+        </div>
+        @if (Model.HasKey && !Model.KeyFromConfig)
+        {
+            <div class="col-md-4 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="RemoveKey" name="RemoveKey" value="true" />
+                    <label class="form-check-label" for="RemoveKey">حذف المفتاح المحفوظ</label>
+                </div>
+            </div>
+        }
+    </div>
+
+    <h3 class="h6 mt-4 mb-3">النموذج الافتراضي</h3>
+    <div class="model-list">
+        @foreach (var m in Model.Models)
+        {
+            <label class="model-option">
+                <input class="form-check-input" type="radio" name="Model" value="@m.Id" checked="@(m.Id == Model.Model)" />
+                <span>
+                    <b>@m.Name</b>
+                    <span class="small text-secondary d-block">@m.Note</span>
+                    <span class="small num text-secondary" dir="ltr">$@m.InputPrice.ToString("0.##") / $@m.OutputPrice.ToString("0.##") per 1M tokens (in / out)</span>
+                </span>
+            </label>
+        }
+    </div>
+    <p class="small text-secondary mt-2">الأسعار استرشادية بالدولار لكل مليون token دخول/خروج كما كانت وقت إعداد النظام؛ السعر الفعلي في حساب Anthropic. تحليل تقييم واحد يستهلك عادة بضعة آلاف token.</p>
+
+    <div class="row g-3 mt-1">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="MaxTokens">الحد الأقصى لطول الرد (tokens)</label>
+            <input class="form-control num" id="MaxTokens" name="MaxTokens" type="number" min="1000" max="64000" step="1000" value="@Model.MaxTokens" dir="ltr" />
+            <div class="small text-secondary mt-1">يشمل تفكير النموذج. 16000 مناسب لمعظم الاستخدامات.</div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+    </div>
+</form>
+
+<form class="panel" asp-action="Test" method="post" data-busy="جارٍ الاختبار…">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+        <div>
+            <h3 class="h6 mb-1">اختبار الاتصال</h3>
+            <p class="small text-secondary mb-0">يتأكد أن المفتاح المحفوظ صحيح وأن النموذج الافتراضي متاح له. لا يستهلك tokens. احفظي الإعدادات أولًا.</p>
+        </div>
+        <button type="submit" class="btn btn-ok" disabled="@(!Model.HasKey)">اختبار الاتصال</button>
+    </div>
+</form>
