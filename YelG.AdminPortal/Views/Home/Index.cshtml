@@ -8,75 +8,9 @@
     var counts = Model.Companies;
 }
 <h2 class="page-title">مرحبًا @User.DisplayName()</h2>
-<p class="lead-text">ما ينتظرك الآن أولًا، ثم نظرة على الشركات والتقييمات.</p>
+<p class="lead-text">نظرة على الشركات والتقييمات، ثم ما ينتظرك الآن.</p>
 
-<div class="home-grid">
-    <section class="panel">
-        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-            <h3 class="h5 mb-0">تقييمات تنتظر استيفاءك <span class="chip num">@todo.Count</span></h3>
-            <a class="small" asp-controller="Evaluations" asp-action="Index">كل تقييماتي</a>
-        </div>
-        @if (todo.Count == 0)
-        {
-            <div class="empty slim">لا يوجد تقييم مفتوح عندك. @(mine.Count == 0 ? "تظهر هنا التقييمات عند إسنادها إليك." : "كل ما أُسند إليك أُرسل للاعتماد.")</div>
-        }
-        else
-        {
-            <ul class="work-list">
-                @foreach (var e in todo.Take(6))
-                {
-                    var done = e.VisibleCount == 0 ? 0 : (int)Math.Round(100d * e.Answered / e.VisibleCount);
-                    <li>
-                        <a asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">
-                            <span class="what">
-                                <b>@e.CompanyName</b>
-                                <small>@e.RoundTitle@(e.AssignedAt is { } at ? " · أُسند " + Labels.Day(at) : "")</small>
-                            </span>
-                            @if (e.Status == EvaluationStatus.Returned) { <span class="status back">أُعيد للتعديل</span> }
-                            <span class="progress-y" title="أُجيب عن @e.Answered من @e.VisibleCount"><i style="width:@(done)%"></i></span>
-                            <span class="num small">@done%</span>
-                        </a>
-                    </li>
-                }
-            </ul>
-            @if (todo.Count > 6) { <p class="small text-secondary mt-2 mb-0">و@(todo.Count - 6) أخرى في «تقييماتي».</p> }
-        }
-    </section>
-
-    @if (isAdmin)
-    {
-        <section class="panel">
-            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-                <h3 class="h5 mb-0">بانتظار اعتمادك <span class="chip num">@Model.AwaitingApproval.Count</span></h3>
-                <a class="small" asp-controller="Evaluations" asp-action="All">النتائج والاعتماد</a>
-            </div>
-            @if (Model.AwaitingApproval.Count == 0)
-            {
-                <div class="empty slim">لا توجد تقييمات مرسلة تنتظر الاعتماد.</div>
-            }
-            else
-            {
-                <ul class="work-list">
-                    @foreach (var e in Model.AwaitingApproval.Take(6))
-                    {
-                        <li>
-                            <a asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">
-                                <span class="what">
-                                    <b>@e.CompanyName</b>
-                                    <small>@e.ReviewerName · @e.RoundTitle@(e.SubmittedAt is { } sent ? " · أُرسل " + Labels.Day(sent) : "")</small>
-                                </span>
-                                <span class="num fw-semibold">@Labels.Percent(e.Confidence)</span>
-                                <span class="small text-secondary">@Labels.Of(e.Grade)</span>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            }
-        </section>
-    }
-</div>
-
-<h3 class="h6 mt-4 mb-2">الشركات</h3>
+<h3 class="h6 mt-3 mb-2">الشركات</h3>
 <div class="stage-row">
     <a class="stage" asp-controller="Companies" asp-action="Index" asp-route-tab="@CompanyTabs.Assessment">
         <b class="num">@counts[CompanyTabs.Assessment]</b><span>تحت التقييم</span>
@@ -99,3 +33,64 @@
     <div class="metric"><div class="l">أرسلته وينتظر الاعتماد</div><div class="v">@mine.Count(e => e.Status == EvaluationStatus.Submitted)</div></div>
     <div class="metric"><div class="l">معتمد</div><div class="v">@mine.Count(e => e.Status == EvaluationStatus.Approved)</div></div>
 </div>
+
+<div class="d-flex justify-content-between align-items-center gap-2 mt-4 mb-2">
+    <h3 class="h6 mb-0">تقييمات تنتظر استيفاءك <span class="chip num">@todo.Count</span></h3>
+    <a class="small" asp-controller="Evaluations" asp-action="Index">كل تقييماتي</a>
+</div>
+@if (todo.Count == 0)
+{
+    <div class="empty slim">لا يوجد تقييم مفتوح عندك. @(mine.Count == 0 ? "تظهر هنا التقييمات عند إسنادها إليك." : "كل ما أُسند إليك أُرسل للاعتماد.")</div>
+}
+else
+{
+    <div class="task-grid">
+        @foreach (var e in todo.Take(6))
+        {
+            var done = e.VisibleCount == 0 ? 0 : (int)Math.Round(100d * e.Answered / e.VisibleCount);
+            <a class="task-card" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">
+                <span class="top">
+                    <b>@e.CompanyName</b>
+                    @if (e.Status == EvaluationStatus.Returned) { <span class="status back">أُعيد للتعديل</span> }
+                </span>
+                <small>@e.RoundTitle@(e.AssignedAt is { } at ? " · أُسند " + Labels.Day(at) : "")</small>
+                <span class="meter-row">
+                    <span class="progress-y" title="أُجيب عن @e.Answered من @e.VisibleCount"><i style="width:@(done)%"></i></span>
+                    <span class="num small">@done%</span>
+                </span>
+                <span class="go">@(e.Answered == 0 ? "ابدئي الاستيفاء" : "أكملي الاستيفاء")</span>
+            </a>
+        }
+    </div>
+    @if (todo.Count > 6) { <p class="small text-secondary mt-2 mb-0">و@(todo.Count - 6) أخرى في «تقييماتي».</p> }
+}
+
+@if (isAdmin)
+{
+    <div class="d-flex justify-content-between align-items-center gap-2 mt-4 mb-2">
+        <h3 class="h6 mb-0">بانتظار اعتمادك <span class="chip num">@Model.AwaitingApproval.Count</span></h3>
+        <a class="small" asp-controller="Evaluations" asp-action="All">النتائج والاعتماد</a>
+    </div>
+    @if (Model.AwaitingApproval.Count == 0)
+    {
+        <div class="empty slim">لا توجد تقييمات مرسلة تنتظر الاعتماد.</div>
+    }
+    else
+    {
+        <div class="task-grid">
+            @foreach (var e in Model.AwaitingApproval.Take(6))
+            {
+                <a class="task-card" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">
+                    <span class="top"><b>@e.CompanyName</b></span>
+                    <small>@e.ReviewerName · @e.RoundTitle@(e.SubmittedAt is { } sent ? " · أُرسل " + Labels.Day(sent) : "")</small>
+                    <span class="meter-row">
+                        <span class="num fw-semibold">@Labels.Percent(e.Confidence)</span>
+                        <span class="small text-secondary">@Labels.Of(e.Grade)</span>
+                    </span>
+                    <span class="go">راجعي واعتمدي</span>
+                </a>
+            }
+        </div>
+        @if (Model.AwaitingApproval.Count > 6) { <p class="small text-secondary mt-2 mb-0">و@(Model.AwaitingApproval.Count - 6) أخرى في «النتائج والاعتماد».</p> }
+    }
+}
