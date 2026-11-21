@@ -1,4 +1,5 @@
 using YelG.Model.Basic;
+using YelG.Model.Companies;
 using YelG.Model.Evaluations;
 using YelG.Model.Scope;
 
@@ -13,7 +14,8 @@ namespace YelG.DAL.Data
     {
         public static readonly IReadOnlySet<Type> Types = new HashSet<Type>
         {
-            typeof(Company), typeof(Evaluation), typeof(TaskTemplate), typeof(AnswerRule)
+            typeof(Company), typeof(Evaluation), typeof(TaskTemplate), typeof(AnswerRule),
+            typeof(CompanyPartner), typeof(CompanyDocument), typeof(CompanyIssue), typeof(Meeting)
         };
 
         public static bool Applies(Type type) => Types.Contains(type);

@@ -1,0 +1,124 @@
+@model MeetingMinutes
+@{
+    var m = Model.Meeting;
+    ViewData["Title"] = $"محضر اجتماع رقم {m.Number} — {Model.CompanyName}";
+    var withEmail = m.Attendees.Where(a => a.Email.Length > 0).ToList();
+    var decisions = m.Decisions.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap no-print">
+    <div>
+        <h2 class="page-title">محضر الاجتماع رقم @m.Number</h2>
+        <p class="lead-text mb-3">راجعي المحضر، ثم اطبعيه (أو احفظيه PDF من نافذة الطباعة) أو أرسليه بالبريد الإلكتروني.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-ghost" asp-action="Index" asp-route-id="@Model.CompanyId" asp-route-tab="@CompanyFileTabs.Meetings">ملف الشركة</a>
+        <a class="btn btn-ghost" asp-action="Meeting" asp-route-id="@Model.CompanyId" asp-route-meetingId="@m.Id">تعديل</a>
+        <button type="button" class="btn btn-ghost" onclick="window.print()">طباعة / حفظ PDF</button>
+        @if (Model.CanSend)
+        {
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#sendModal">إرسال بالبريد</button>
+        }
+    </div>
+</div>
+
+@if (!Model.CanSend)
+{
+    <div class="notice warn no-print"><b>الإرسال بالبريد غير مفعّل</b><span>خادم البريد (SMTP) لم يُضبط بعد في إعدادات النظام. يمكنك الآن طباعة المحضر أو حفظه PDF وإرساله يدويًا.</span></div>
+}
+else if (m.SentAt is not null)
+{
+    <div class="notice no-print"><b>أُرسل المحضر</b><span><span class="num">@Labels.Date(m.SentAt)</span> إلى: <span dir="ltr">@m.SentTo</span></span></div>
+}
+
+<article class="minutes" lang="ar">
+    <header class="minutes-head">
+        <div>
+            <div class="minutes-brand">YELG Advisory</div>
+            <h1>محضر اجتماع</h1>
+        </div>
+        <div class="minutes-no">رقم <b class="num">@m.Number</b></div>
+    </header>
+
+    <table class="minutes-facts">
+        <tr><th>الشركة</th><td>@Model.CompanyName <span class="text-secondary">— @Model.ActivityName</span></td></tr>
+        <tr><th>الموضوع</th><td>@m.Subject</td></tr>
+        <tr><th>التاريخ والوقت</th><td class="num">@Labels.Date(m.HeldAt)</td></tr>
+        @if (m.Place.Length > 0)
+        {
+            <tr><th>المكان</th><td>@m.Place</td></tr>
+        }
+    </table>
+
+    <div class="minutes-cols">
+        @foreach (var side in new[] { MeetingSide.Company, MeetingSide.Yelg })
+        {
+            <section>
+                <h2>الحضور من @(side == MeetingSide.Company ? Model.CompanyName : "YELG Advisory")</h2>
+                <ul>
+                    @foreach (var a in m.Attendees.Where(a => a.Side == side))
+                    {
+                        <li><b>@a.Name</b>@if (a.Title.Length > 0){<span> — @a.Title</span>}</li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+
+    <section>
+        <h2>ملخص الاجتماع</h2>
+        <p class="minutes-text">@m.Summary</p>
+    </section>
+
+    @if (decisions.Length > 0)
+    {
+        <section>
+            <h2>القرارات والخطوات التالية</h2>
+            <ol>
+                @foreach (var line in decisions) { <li>@line.TrimStart('-', '•', '*', ' ')</li> }
+            </ol>
+        </section>
+    }
+
+    <footer class="minutes-foot">
+        <div><span>عن الشركة</span><i></i></div>
+        <div><span>عن YELG Advisory</span><i></i></div>
+    </footer>
+</article>
+
+@if (Model.CanSend)
+{
+    <div class="modal fade no-print" id="sendModal" tabindex="-1" aria-labelledby="sendTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" asp-action="SendMinutes" asp-route-id="@m.Id" method="post">
+                <div class="modal-header">
+                    <h3 class="modal-title h5" id="sendTitle">إرسال المحضر بالبريد</h3>
+                    <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body">
+                    @if (withEmail.Count > 0)
+                    {
+                        <label class="form-label fw-semibold">الحضور</label>
+                        @for (var i = 0; i < withEmail.Count; i++)
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="Recipients" value="@withEmail[i].Email" id="to@(i)" checked />
+                                <label class="form-check-label" for="to@(i)">@withEmail[i].Name <span class="small text-secondary" dir="ltr">@withEmail[i].Email</span></label>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="notice">لم يُسجَّل بريد إلكتروني لأي من الحضور؛ اكتبي العناوين أدناه.</div>
+                    }
+                    <label class="form-label fw-semibold mt-3" for="More">عناوين أخرى</label>
+                    <textarea class="form-control" id="More" name="More" rows="2" dir="ltr" placeholder="name@example.com, other@example.com"></textarea>
+                    <p class="small text-secondary mt-2 mb-0">يصل المحضر نصًا داخل الرسالة. يُسجَّل وقت الإرسال والمستلمون على المحضر وفي سجل النشاط.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إرسال</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

@@ -108,6 +108,33 @@ namespace YelG.BLL.Common
 
         public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YELG" : "افتراض مبدئي";
 
+        public static string Of(CompanyDocumentKind kind) => kind switch
+        {
+            CompanyDocumentKind.CommercialRegister => "السجل التجاري",
+            CompanyDocumentKind.TaxCard => "البطاقة الضريبية",
+            CompanyDocumentKind.ArticlesOfAssociation => "عقد التأسيس",
+            CompanyDocumentKind.FinancialStatements => "قوائم مالية",
+            CompanyDocumentKind.Contract => "عقد",
+            _ => "أخرى"
+        };
+
+        public static string Of(CompanyIssueStatus status) => status switch
+        {
+            CompanyIssueStatus.InProgress => "جارٍ العمل عليها",
+            CompanyIssueStatus.Resolved => "تم حلها",
+            _ => "مفتوحة"
+        };
+
+        public static string Of(MeetingSide side) => side == MeetingSide.Yelg ? "فريق YELG" : "الشركة";
+
+        /// <summary>"1.4 م.ب", "320 ك.ب".</summary>
+        public static string FileSize(long bytes) => bytes >= 1024 * 1024
+            ? (bytes / (1024d * 1024d)).ToString("0.#") + " م.ب"
+            : Math.Max(1, bytes / 1024).ToString() + " ك.ب";
+
+        /// <summary>A Cairo calendar date without the time ("2026-11-21").</summary>
+        public static string Day(DateTimeOffset value) => ToCairo(value).ToString("yyyy-MM-dd");
+
         public static string Percent(double? value) => value is null ? "—" : value.Value.ToString("0.0") + "%";
 
         public static string Date(DateTimeOffset? value) =>

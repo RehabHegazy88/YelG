@@ -1,0 +1,115 @@
+@model MeetingFormViewModel
+@{
+    var m = Model.Meeting;
+    ViewData["Title"] = (m is null ? "تسجيل اجتماع — " : "تعديل محضر — ") + Model.CompanyName;
+    var heldAt = m is null ? "" : Labels.ToCairo(m.HeldAt).ToString("yyyy-MM-ddTHH:mm");
+
+    // A new meeting starts with the company's contact person and the signed-in user, so two rows are ready.
+    var attendees = m?.Attendees.ToList() ?? new List<AttendeeItem>
+    {
+        new(MeetingSide.Company, Model.ContactName, "", Model.ContactEmail),
+        new(MeetingSide.Yelg, User.DisplayName(), "", "")
+    };
+    var index = 0;
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">@(m is null ? "تسجيل اجتماع" : $"تعديل محضر الاجتماع رقم {m.Number}")</h2>
+        <p class="lead-text mb-3">@Model.CompanyName — اكتبي متى انعقد الاجتماع، من حضره من الشركة ومن فريق YELG، وملخص ما دار فيه. بعد الحفظ يظهر المحضر جاهزًا للطباعة والإرسال بالبريد.</p>
+    </div>
+    <a class="btn btn-ghost" asp-action="Index" asp-route-id="@Model.CompanyId" asp-route-tab="@CompanyFileTabs.Meetings">رجوع لملف الشركة</a>
+</div>
+
+<form class="panel" method="post" asp-action="Meeting" asp-route-id="@Model.CompanyId" asp-route-meetingId="@m?.Id" id="meetingForm">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label fw-semibold" for="HeldAt">تاريخ الاجتماع ووقته</label>
+            <input class="form-control num" id="HeldAt" name="HeldAt" type="datetime-local" value="@heldAt" required dir="ltr" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="Place">المكان أو وسيلة الاجتماع</label>
+            <input class="form-control" id="Place" name="Place" maxlength="200" value="@m?.Place" placeholder="مثل: مقر الشركة، أو Microsoft Teams" />
+        </div>
+        <div class="col-md-5">
+            <label class="form-label fw-semibold" for="Subject">موضوع الاجتماع</label>
+            <input class="form-control" id="Subject" name="Subject" maxlength="200" value="@m?.Subject" required />
+        </div>
+    </div>
+
+    <h3 class="h6 mt-4 mb-2">الحضور</h3>
+    <div class="table-wrap">
+        <table class="table-y" id="attendees">
+            <thead><tr><th style="width:150px">الجهة</th><th>الاسم</th><th>الصفة</th><th>البريد الإلكتروني (اختياري)</th><th style="width:60px"></th></tr></thead>
+            <tbody>
+                @foreach (var a in attendees)
+                {
+                    <tr data-attendee>
+                        <td>
+                            <select class="form-select form-select-sm" name="Attendees[@index].Side" aria-label="الجهة">
+                                <option value="Company" selected="@(a.Side == MeetingSide.Company)">الشركة</option>
+                                <option value="Yelg" selected="@(a.Side == MeetingSide.Yelg)">فريق YELG</option>
+                            </select>
+                        </td>
+                        <td><input class="form-control form-control-sm" name="Attendees[@index].Name" maxlength="150" value="@a.Name" aria-label="الاسم" /></td>
+                        <td><input class="form-control form-control-sm" name="Attendees[@index].Title" maxlength="120" value="@a.Title" aria-label="الصفة" /></td>
+                        <td><input class="form-control form-control-sm" name="Attendees[@index].Email" type="email" maxlength="200" value="@a.Email" dir="ltr" aria-label="البريد الإلكتروني" /></td>
+                        <td><button type="button" class="btn btn-danger-soft btn-sm" data-remove-attendee aria-label="حذف الحاضر">×</button></td>
+                    </tr>
+                    index++;
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2 mt-2">
+        <button type="button" class="btn btn-ghost btn-sm" data-add-attendee="Company">+ حاضر من الشركة</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-attendee="Yelg">+ حاضر من YELG</button>
+    </div>
+    <p class="small text-secondary mt-2 mb-0">الصف الفارغ يُتجاهل. البريد الإلكتروني يُقترح كمستلم عند إرسال المحضر.</p>
+
+    <div class="mt-4">
+        <label class="form-label fw-semibold" for="Summary">ملخص الاجتماع</label>
+        <textarea class="form-control" id="Summary" name="Summary" rows="8" maxlength="8000" required placeholder="أهم ما نوقش في الاجتماع.">@m?.Summary</textarea>
+    </div>
+    <div class="mt-3">
+        <label class="form-label fw-semibold" for="Decisions">القرارات والخطوات التالية</label>
+        <textarea class="form-control" id="Decisions" name="Decisions" rows="5" maxlength="4000" placeholder="كل قرار أو خطوة في سطر: ما المطلوب، ومن المسؤول، ومتى.">@m?.Decisions</textarea>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <a class="btn btn-ghost" asp-action="Index" asp-route-id="@Model.CompanyId" asp-route-tab="@CompanyFileTabs.Meetings">إلغاء</a>
+        <button type="submit" class="btn btn-primary">حفظ المحضر</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const body = document.querySelector('#attendees tbody');
+
+            // the binder needs consecutive indexes, so they are rewritten after every change
+            function renumber() {
+                body.querySelectorAll('tr[data-attendee]').forEach((row, i) => {
+                    row.querySelectorAll('[name]').forEach(el => el.name = el.name.replace(/Attendees\[\d+\]/, 'Attendees[' + i + ']'));
+                });
+            }
+
+            document.querySelectorAll('[data-add-attendee]').forEach(button => button.addEventListener('click', () => {
+                const row = body.querySelector('tr[data-attendee]').cloneNode(true);
+                row.querySelectorAll('input').forEach(input => input.value = '');
+                row.querySelector('select').value = button.dataset.addAttendee;
+                body.appendChild(row);
+                renumber();
+                row.querySelector('input').focus();
+            }));
+
+            body.addEventListener('click', e => {
+                const remove = e.target.closest('[data-remove-attendee]');
+                if (!remove) return;
+                const rows = body.querySelectorAll('tr[data-attendee]');
+                if (rows.length === 1) { rows[0].querySelectorAll('input').forEach(input => input.value = ''); return; }
+                remove.closest('tr').remove();
+                renumber();
+            });
+        })();
+    </script>
+}

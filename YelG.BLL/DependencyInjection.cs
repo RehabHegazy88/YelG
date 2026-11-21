@@ -26,6 +26,7 @@ namespace YelG.BLL
             services.AddScoped<IQuestionBankRepository, QuestionBankRepository>();
             services.AddScoped<IEvaluationRepository, EvaluationRepository>();
             services.AddScoped<ICompanyRepository, CompanyRepository>();
+            services.AddScoped<ICompanyFileRepository, CompanyFileRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IScopeRepository, ScopeRepository>();
             services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
@@ -34,6 +35,7 @@ namespace YelG.BLL
             services.AddScoped<IEvaluationScoringService, EvaluationScoringService>();
             services.AddScoped<IEvaluationService, EvaluationService>();
             services.AddScoped<ICompanyService, CompanyService>();
+            services.AddScoped<ICompanyFileService, CompanyFileService>();   // needs ICompanyFileStore and IMinutesMailer from the web project
             services.AddScoped<IScopeService, ScopeService>();
             services.AddScoped<IQuestionBankService, QuestionBankService>();
             services.AddScoped<IQuestionBankAdminService, QuestionBankAdminService>();

@@ -85,6 +85,10 @@ namespace YelG.BLL.Tests.Integration
             await context.Database.EnsureDeletedAsync();
         }
 
+        /// <summary>Stand-ins for the web project's document folder and mail server.</summary>
+        public MemoryFileStore Files { get; } = new();
+        public RecordingMailer Mailer { get; } = new();
+
         public Session AsAdmin() => new(this, new TestUser(AdminId, true));
 
         public Session AsReviewer() => new(this, new TestUser(ReviewerId, false));
@@ -105,6 +109,42 @@ namespace YelG.BLL.Tests.Integration
             IsActive = active,
             SecurityStamp = Guid.NewGuid().ToString()
         };
+    }
+
+    public sealed class MemoryFileStore : ICompanyFileStore
+    {
+        public Dictionary<string, byte[]> Saved { get; } = new();
+
+        public async Task<string> SaveAsync(Stream content, string extension, CancellationToken ct = default)
+        {
+            using var copy = new MemoryStream();
+            await content.CopyToAsync(copy, ct);
+            var name = Guid.NewGuid().ToString("N") + extension;
+            lock (Saved) Saved[name] = copy.ToArray();
+            return name;
+        }
+
+        public Stream? OpenRead(string storedName)
+        {
+            lock (Saved) return Saved.TryGetValue(storedName, out var bytes) ? new MemoryStream(bytes) : null;
+        }
+
+        public void Delete(string storedName)
+        {
+            lock (Saved) Saved.Remove(storedName);
+        }
+    }
+
+    public sealed class RecordingMailer : IMinutesMailer
+    {
+        public bool IsConfigured { get; set; } = true;
+        public List<YelG.BLL.ViewModel.MinutesEmail> Sent { get; } = new();
+
+        public Task SendAsync(YelG.BLL.ViewModel.MinutesEmail email, CancellationToken ct = default)
+        {
+            lock (Sent) Sent.Add(email);
+            return Task.CompletedTask;
+        }
     }
 
     public sealed record TestUser(long? UserId, bool IsAdmin) : ICurrentUser
@@ -132,7 +172,10 @@ namespace YelG.BLL.Tests.Integration
             TaskLibrary = new TaskLibraryAdminService(new ScopeRepository(Context), questionBank, log, unitOfWork, user, clock);
             Exports = new ExcelExportService(evaluations, questionBank, new ScopeRepository(Context), log, new UserRepository(Context), unitOfWork, user, clock);
             ActivityLog = new ActivityLogService(log, new UserRepository(Context), user, clock);
+            CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
         }
+
+        public ICompanyFileService CompanyFiles { get; }
 
         public ITaskLibraryAdminService TaskLibrary { get; }
 

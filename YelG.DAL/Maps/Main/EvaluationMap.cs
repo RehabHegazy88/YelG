@@ -15,6 +15,15 @@ namespace YelG.DAL.Access.Maps.Main
                 b.HasQueryFilter(x => !x.Deleted);   // soft delete, see SoftDelete
 
                 b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+                b.Property(x => x.LegalForm).HasMaxLength(80).IsRequired();
+                b.Property(x => x.CommercialRegistrationNo).HasMaxLength(40).IsRequired();
+                b.Property(x => x.TaxRegistrationNo).HasMaxLength(40).IsRequired();
+                b.Property(x => x.Address).HasMaxLength(300).IsRequired();
+                b.Property(x => x.Website).HasMaxLength(200).IsRequired();
+                b.Property(x => x.ContactName).HasMaxLength(120).IsRequired();
+                b.Property(x => x.ContactPhone).HasMaxLength(40).IsRequired();
+                b.Property(x => x.ContactEmail).HasMaxLength(200).IsRequired();
+                b.Property(x => x.Overview).HasMaxLength(2000).IsRequired();
                 b.HasIndex(x => new { x.Name, x.ActivityId }).IsUnique().HasFilter(SoftDelete.ActiveRowsFilter);
 
                 b.HasOne(x => x.Activity)

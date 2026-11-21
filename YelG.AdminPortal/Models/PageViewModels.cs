@@ -53,3 +53,98 @@ namespace YelG.AdminPortal.Models
         public string? RowVersion { get; set; }
     }
 }
+
+namespace YelG.AdminPortal.Models
+{
+    using YelG.Model.Enums;
+
+    /// <summary>The tabs of the company file page (the "tab" query value).</summary>
+    public static class CompanyFileTabs
+    {
+        public const string Profile = "profile";
+        public const string Partners = "partners";
+        public const string Documents = "documents";
+        public const string Meetings = "meetings";
+        public const string Evaluations = "evaluations";
+        public const string Issues = "issues";
+
+        public static readonly IReadOnlyList<(string Key, string Label)> All = new[]
+        {
+            (Profile, "البيانات الأساسية"), (Partners, "المؤسسون والمساهمون"), (Documents, "المستندات"),
+            (Meetings, "الاجتماعات"), (Evaluations, "التقييمات"), (Issues, "المشاكل والتوصيات")
+        };
+
+        public static string Normalize(string? tab) => All.Any(t => t.Key == tab) ? tab! : Profile;
+    }
+
+    public sealed record CompanyFilePageViewModel(CompanyFile File, string Tab);
+
+    /// <param name="Meeting">Null for a new meeting.</param>
+    public sealed record MeetingFormViewModel(long CompanyId, string CompanyName, MeetingItem? Meeting, string ContactName, string ContactEmail);
+
+    public sealed class ProfileForm
+    {
+        public string? LegalForm { get; set; }
+        public string? CommercialRegistrationNo { get; set; }
+        public string? TaxRegistrationNo { get; set; }
+        public int? FoundedYear { get; set; }
+        public string? Address { get; set; }
+        public string? Website { get; set; }
+        public string? ContactName { get; set; }
+        public string? ContactPhone { get; set; }
+        public string? ContactEmail { get; set; }
+        public string? Overview { get; set; }
+    }
+
+    public sealed class PartnerForm
+    {
+        public string? Name { get; set; }
+        public string? Position { get; set; }
+        public bool IsFounder { get; set; }
+        public decimal? SharePercent { get; set; }
+        public string? Notes { get; set; }
+    }
+
+    public sealed class DocumentForm
+    {
+        public string? Title { get; set; }
+        public CompanyDocumentKind Kind { get; set; } = CompanyDocumentKind.Other;
+        public string? Notes { get; set; }
+        public IFormFile? File { get; set; }
+    }
+
+    public sealed class IssueForm
+    {
+        public string? Problem { get; set; }
+        public string? Recommendation { get; set; }
+        public CompanyIssueStatus Status { get; set; }
+    }
+
+    public sealed class MeetingForm
+    {
+        /// <summary>From a datetime-local input: the Cairo wall-clock time.</summary>
+        public DateTime? HeldAt { get; set; }
+        public string? Place { get; set; }
+        public string? Subject { get; set; }
+        public string? Summary { get; set; }
+        public string? Decisions { get; set; }
+        public List<AttendeeForm> Attendees { get; set; } = new();
+    }
+
+    public sealed class AttendeeForm
+    {
+        public MeetingSide Side { get; set; }
+        public string? Name { get; set; }
+        public string? Title { get; set; }
+        public string? Email { get; set; }
+    }
+
+    public sealed class SendMinutesForm
+    {
+        /// <summary>The ticked attendees' addresses.</summary>
+        public List<string> Recipients { get; set; } = new();
+
+        /// <summary>Other addresses, separated by commas or new lines.</summary>
+        public string? More { get; set; }
+    }
+}

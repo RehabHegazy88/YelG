@@ -40,6 +40,12 @@ builder.Services.AddYelgData(connectionString);
 builder.Services.AddYelgBusiness();
 builder.Services.AddYelgEncryption(builder.Configuration["Encryption:Key"]);
 
+// The companies' documents (a private folder) and the mail server that sends meeting minutes.
+builder.Services.AddSingleton(builder.Configuration.GetSection("CompanyFiles").Get<CompanyFilesOptions>() ?? new CompanyFilesOptions());
+builder.Services.AddSingleton<YelG.BLL.Services.Companies.ICompanyFileStore, FolderCompanyFileStore>();
+builder.Services.AddSingleton(builder.Configuration.GetSection("Smtp").Get<SmtpOptions>() ?? new SmtpOptions());
+builder.Services.AddSingleton<YelG.BLL.Services.Companies.IMinutesMailer, SmtpMinutesMailer>();
+
 // Failed sign-ins per user name and per IP (see LoginThrottle); limits can be tuned in "LoginThrottle".
 builder.Services.AddSingleton(builder.Configuration.GetSection("LoginThrottle").Get<LoginThrottleOptions>() ?? new LoginThrottleOptions());
 builder.Services.AddSingleton<LoginThrottle>();

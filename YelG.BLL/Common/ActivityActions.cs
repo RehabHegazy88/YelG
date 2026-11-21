@@ -38,6 +38,17 @@ namespace YelG.BLL.Common
             new("COMPANY_CREATED", "إضافة شركة", Companies),
             new("COMPANY_UPDATED", "تعديل شركة", Companies),
             new("COMPANY_REVIEWERS_UPDATE", "تعديل المقيمين", Companies),
+            new("COMPANY_PROFILE_UPDATED", "تحديث ملف الشركة", Companies),
+            new("COMPANY_PARTNER_SAVED", "حفظ مؤسس/مساهم", Companies),
+            new("COMPANY_PARTNER_DELETED", "حذف مؤسس/مساهم", Companies),
+            new("COMPANY_DOCUMENT_ADDED", "إرفاق مستند", Companies),
+            new("COMPANY_DOCUMENT_DOWNLOADED", "تنزيل مستند", Companies),
+            new("COMPANY_DOCUMENT_DELETED", "حذف مستند", Companies),
+            new("COMPANY_ISSUE_SAVED", "حفظ مشكلة/توصية", Companies),
+            new("COMPANY_ISSUE_DELETED", "حذف مشكلة/توصية", Companies),
+            new("MEETING_SAVED", "حفظ محضر اجتماع", Companies),
+            new("MEETING_DELETED", "حذف محضر اجتماع", Companies),
+            new("MEETING_MINUTES_SENT", "إرسال محضر اجتماع", Companies),
             new("COMPANY_ASSIGNED", "إسناد شركة", Companies),          // old system
             new("COMPANY_UNASSIGNED", "إلغاء إسناد شركة", Companies),  // old system
             new("COMPANY_SYNC", "مزامنة الشركات", Companies),          // old system

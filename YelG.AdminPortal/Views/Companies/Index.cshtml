@@ -41,6 +41,7 @@ else
                     }
                 </div>
                 <div class="acts">
+                    <a class="btn btn-ok btn-sm" asp-controller="CompanyFile" asp-action="Index" asp-route-id="@company.Id">ملف الشركة</a>
                     <button type="button" class="btn btn-ghost btn-sm" data-edit-company
                             data-id="@company.Id" data-name="@company.Name" data-activity="@company.ActivityId">تعديل الشركة</button>
                     <button type="button" class="btn btn-primary btn-sm" data-company-reviewers

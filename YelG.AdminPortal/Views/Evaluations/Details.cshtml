@@ -19,6 +19,7 @@
         <span class="chip">المقيم: @e.ReviewerName</span>
     }
     <span class="@StatusCss.Of(e.Status) ms-auto" id="statusBadge">@Labels.Of(e.Status)</span>
+    <a class="btn btn-ghost btn-sm" asp-controller="CompanyFile" asp-action="Index" asp-route-id="@e.CompanyId">ملف الشركة</a>
     <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id">نطاق العمل</a>
 </div>
 

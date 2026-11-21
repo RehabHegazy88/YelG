@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using YelG.DAL.Access.Data;
 using YelG.Model.Audit;
 using YelG.Model.Auth;
+using YelG.Model.Companies;
 using YelG.Model.Evaluations;
 using YelG.Model.QuestionBank;
 using YelG.Model.Scope;
@@ -33,6 +34,13 @@ namespace YelG.DAL.Data
         public DbSet<Company> Companies => Set<Company>();
         public DbSet<Evaluation> Evaluations => Set<Evaluation>();
         public DbSet<Answer> Answers => Set<Answer>();
+
+        // The company's file: founders and shareholders, papers, problems and recommendations, meetings
+        public DbSet<CompanyPartner> CompanyPartners => Set<CompanyPartner>();
+        public DbSet<CompanyDocument> CompanyDocuments => Set<CompanyDocument>();
+        public DbSet<CompanyIssue> CompanyIssues => Set<CompanyIssue>();
+        public DbSet<Meeting> Meetings => Set<Meeting>();
+        public DbSet<MeetingAttendee> MeetingAttendees => Set<MeetingAttendee>();
 
         // Scope of work
         public DbSet<TaskTemplate> TaskTemplates => Set<TaskTemplate>();

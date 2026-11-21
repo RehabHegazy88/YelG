@@ -1,0 +1,27 @@
+namespace YelG.Model.Enums
+{
+    /// <summary>What a document in a company's file is (the order is the order of the list on the screen).</summary>
+    public enum CompanyDocumentKind
+    {
+        CommercialRegister = 0,
+        TaxCard = 1,
+        ArticlesOfAssociation = 2,
+        FinancialStatements = 3,
+        Contract = 4,
+        Other = 9
+    }
+
+    public enum CompanyIssueStatus
+    {
+        Open = 0,
+        InProgress = 1,
+        Resolved = 2
+    }
+
+    /// <summary>Which side of the table a meeting attendee sat on.</summary>
+    public enum MeetingSide
+    {
+        Company = 0,
+        Yelg = 1
+    }
+}
