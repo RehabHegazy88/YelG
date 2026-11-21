@@ -27,18 +27,29 @@ namespace YelG.AdminPortal.Controllers
             _prompts = prompts;
         }
 
+        /// <summary>
+        /// What one evaluation's answers call for, on their own: read-only. The scope that is tracked and priced
+        /// is the company's (<see cref="Company"/>).
+        /// </summary>
         public async Task<IActionResult> Index(long id, CancellationToken ct)
         {
             var evaluation = await _evaluations.GetAsync(id, ct);
             var scope = await _scope.GenerateAsync(id, ct) ?? throw new NotFoundException("التقييم المطلوب غير موجود.");
 
-            // Mirrors ScopeService.UpdateItemAsync so the page only offers what the server will accept.
-            var canEdit = User.IsAdmin()
-                && (evaluation.ReviewerId == User.UserId()
-                    || evaluation.Status is EvaluationStatus.Submitted or EvaluationStatus.Approved);
-
-            return View(new ScopePageViewModel(evaluation, scope, canEdit, await _scope.PriceAsync(scope, ct),
+            return View(new ScopePageViewModel(evaluation, scope, false, await _scope.PriceAsync(scope, ct),
                 await _advisor.ListAsync(id, ct), await _prompts.PanelAsync(EvaluationDataset.DatasetKey, id, ct)));
+        }
+
+        /// <summary>The company's one scope of work, built on every counted evaluation of its latest round.</summary>
+        public async Task<IActionResult> Company(long id, CancellationToken ct)
+        {
+            var scope = await _scope.GetCompanyScopeAsync(id, ct);
+            var accepted = new List<ScopeSuggestionItem>();
+            if (User.IsAdmin())
+                foreach (var basis in scope.Basis)
+                    accepted.AddRange((await _advisor.ListAsync(basis.EvaluationId, ct)).Where(s => s.Status == ScopeSuggestionStatus.Accepted));
+
+            return View(new CompanyScopePageViewModel(scope, await _scope.PriceAsync(scope, ct), accepted));
         }
 
         /// <summary>Admin: asks the AI module for extra tasks. The generated tasks are never changed.</summary>
@@ -61,6 +72,7 @@ namespace YelG.AdminPortal.Controllers
             return Redirect(Url.Action(nameof(Index), new { id = evaluationId }) + "#ai");
         }
 
+        /// <summary>Admin: tracking of a task of the company's scope, leaving it out, or an optional service.</summary>
         [Authorize(Roles = AppRoles.Admin)]
         [HttpPost]
         public async Task<IActionResult> UpdateItem(long id, [FromBody] UpdateScopeItemRequest request, CancellationToken ct)

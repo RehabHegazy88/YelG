@@ -233,14 +233,15 @@ namespace YelG.BLL.Tests.Integration
                 var request = new UpdateScopeItemRequest(templateId, false, ScopeItemStatus.InProgress, TaskOwner.Client,
                     new DateOnly(2026, 11, 30), "دليل", false);
 
-                await Assert.ThrowsAsync<BusinessRuleException>(() => admin.Scope.UpdateItemAsync(evaluationId, request));
+                var companyId = await admin.CompanyOfAsync(evaluationId);
+                await Assert.ThrowsAsync<BusinessRuleException>(() => admin.Scope.UpdateItemAsync(companyId, request));
             }
 
             await using (var reviewer = _db.AsReviewer()) await reviewer.Evaluations.SubmitAsync(evaluationId, null);
 
             await using var after = _db.AsAdmin();
             var testTemplateId = await after.Context.TaskTemplates.Where(t => t.Code == "T-TEST").Select(t => t.Id).SingleAsync();
-            await after.Scope.UpdateItemAsync(evaluationId, new UpdateScopeItemRequest(testTemplateId, false,
+            await after.Scope.UpdateItemAsync(await after.CompanyOfAsync(evaluationId), new UpdateScopeItemRequest(testTemplateId, false,
                 ScopeItemStatus.InProgress, TaskOwner.Client, new DateOnly(2026, 11, 30), "دليل", false));
 
             var task = (await after.Scope.GenerateAsync(evaluationId))!.Tasks.Single(t => t.Template.Code == "T-TEST");

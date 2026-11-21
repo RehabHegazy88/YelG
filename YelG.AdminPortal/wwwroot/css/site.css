@@ -405,3 +405,17 @@ h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 700; color: 
 .task-card .meter-row:has(.fw-semibold) { grid-template-columns: auto 1fr; }
 .task-card .meter-row .progress-y { width: 100%; }
 .task-card .go { font-size: 13px; font-weight: 600; color: var(--blue-700); }
+
+/* company scope: what it is built on, why each task is in, and tasks left out */
+.scope-basis p { font-size: 13.5px; color: var(--color-text-2); max-width: 90ch; }
+.basis-chip { display: inline-flex; flex-direction: column; gap: 1px; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px dashed var(--color-border-strong); color: var(--color-text-2); text-decoration: none; font-size: 13px; }
+.basis-chip b { color: var(--blue-900); font-weight: 600; }
+.basis-chip span { font-size: 11.5px; }
+.basis-chip.in { border-style: solid; border-color: var(--ok-border); background: var(--ok-bg); }
+.basis-chip:hover { box-shadow: var(--shadow-hover); }
+.scope-why { list-style: none; margin: 6px 0 2px; padding: 0; font-size: 12.5px; color: var(--color-text-2); }
+.scope-why li { padding-inline-start: 12px; position: relative; }
+.scope-why li::before { content: ""; position: absolute; inset-inline-start: 0; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: var(--neutral-400); }
+.scope-why .who { color: var(--blue-700); font-weight: 600; }
+.scope-task.is-out h4 { text-decoration: line-through; color: var(--color-text-3); }
+.scope-task.is-out .scope-hours { color: var(--color-text-3); text-decoration: line-through; }

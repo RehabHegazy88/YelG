@@ -2,7 +2,7 @@
 @{
     var e = Model.Evaluation;
     var tasks = Model.Scope.Tasks;
-    ViewData["Title"] = "نطاق العمل — " + e.CompanyName;
+    ViewData["Title"] = "نطاق هذا التقييم — " + e.CompanyName;
     var oneTime = tasks.Where(t => t.Template.Frequency == TaskFrequency.OneTime).Sum(t => t.Hours);
     var recurring = tasks.Where(t => t.Template.Frequency != TaskFrequency.OneTime).Sum(t => t.AnnualHours);
     var unestimated = tasks.Count(t => t.Hours == 0);
@@ -11,8 +11,9 @@
 }
 <div class="eval-top">
     <a class="btn btn-ghost btn-sm" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">رجوع للتقييم</a>
-    <h2>نطاق العمل — @e.CompanyName</h2>
+    <h2>نطاق هذا التقييم — @e.CompanyName</h2>
     <span class="activity">@e.ActivityName</span>
+    <span class="chip">@e.RoundTitle · @e.ReviewerName</span>
     <span class="@StatusCss.Of(e.Status) ms-auto">@Labels.Of(e.Status)</span>
     <a class="btn btn-ghost btn-sm" asp-controller="Export" asp-action="Scope" asp-route-id="@e.Id">تصدير Excel</a>
 </div>
@@ -21,14 +22,11 @@
     <b>المرحلة الأولى:</b>
     <span>صياغة المهام وجهة التنفيذ مستوردة من YelG Lens.xlsx. لا تدخل المهمة في الساعات أو التسعير قبل أن يحدد الـAdmin ساعات الأدوار ويعتمدها. الإجابات على أسئلة مخفية لا تؤثر على النطاق.</span>
 </div>
-@if (!Model.CanEdit && User.IsAdmin())
-{
-    <div class="notice warn"><b>عرض فقط</b><span>تحديث المهام متاح بعد أن يرسل المقيم التقييم للاعتماد.</span></div>
-}
-else if (!Model.CanEdit)
-{
-    <div class="notice"><b>عرض فقط</b><span>يحدد الـAdmin جهة التنفيذ والموعد وحالة كل مهمة بعد اعتماد التقييم.</span></div>
-}
+<div class="notice warn">
+    <b>ما تستدعيه إجابات هذا التقييم وحده</b>
+    <span>نطاق عمل الشركة واحد، ويُبنى على كل تقييماتها المرسلة والمعتمدة في آخر تقييم لها. التتبع والاستبعاد والتسعير هناك.
+        <a asp-action="Company" asp-route-id="@e.CompanyId">افتحي نطاق عمل الشركة</a></span>
+</div>
 
 <div class="metrics">
     <div class="metric"><div class="l">مهمة داخل النطاق</div><div class="v">@tasks.Count</div></div>

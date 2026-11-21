@@ -25,6 +25,10 @@ namespace YelG.AdminPortal.Models
     public sealed record ScopePageViewModel(EvaluationDetails Evaluation, ScopeResult Scope, bool CanEdit, decimal? Price,
         IReadOnlyList<ScopeSuggestionItem> Suggestions, PromptPanel Ai);
 
+    /// <summary>The company's one scope of work.</summary>
+    /// <param name="AcceptedSuggestions">Tasks the AI module suggested on the counted evaluations and an Admin accepted.</param>
+    public sealed record CompanyScopePageViewModel(CompanyScope Scope, decimal? Price, IReadOnlyList<ScopeSuggestionItem> AcceptedSuggestions);
+
     public sealed record PromptsViewModel(IReadOnlyList<PromptTemplateItem> Templates, IReadOnlyList<PromptRunItem> Runs, AiSettingsView Settings);
 
     /// <param name="Template">Null for a new prompt.</param>

@@ -95,7 +95,7 @@ namespace YelG.BLL.Tests.Integration
 
             await using var admin = _db.AsAdmin();
             var testTemplateId = await admin.Context.TaskTemplates.Where(t => t.Code == "T-TEST").Select(t => t.Id).SingleAsync();
-            await admin.Scope.UpdateItemAsync(evaluationId, new UpdateScopeItemRequest(
+            await admin.Scope.UpdateItemAsync(await admin.CompanyOfAsync(evaluationId), new UpdateScopeItemRequest(
                 testTemplateId, false, ScopeItemStatus.InProgress, TaskOwner.Client, new DateOnly(2026, 12, 31), "محضر اجتماع", false));
 
             var file = await admin.Exports.ExportScopeAsync(evaluationId);

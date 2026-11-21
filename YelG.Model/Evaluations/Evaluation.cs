@@ -38,7 +38,6 @@ namespace YelG.Model.Evaluations
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
         public ICollection<Answer> Answers { get; set; } = new List<Answer>();
-        public ICollection<ScopeItem> ScopeItems { get; set; } = new List<ScopeItem>();
 
         /// <summary>The reviewer can edit only while the evaluation is with them.</summary>
         public bool CanReviewerEdit => Status is EvaluationStatus.Draft or EvaluationStatus.Returned;

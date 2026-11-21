@@ -2150,12 +2150,12 @@ namespace YelG.DAL.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 
-                    b.Property<long>("EvaluationId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("EvidenceNote")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsExcluded")
+                        .HasColumnType("bit");
 
                     b.Property<bool>("IsOptionalService")
                         .HasColumnType("bit");
@@ -2176,6 +2176,9 @@ namespace YelG.DAL.Migrations
                     b.Property<int>("Owner")
                         .HasColumnType("int");
 
+                    b.Property<long>("RoundId")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -2190,7 +2193,7 @@ namespace YelG.DAL.Migrations
 
                     b.HasIndex("TaskTemplateId");
 
-                    b.HasIndex("EvaluationId", "TaskTemplateId", "IsOptionalService")
+                    b.HasIndex("RoundId", "TaskTemplateId", "IsOptionalService")
                         .IsUnique();
 
                     b.ToTable("ScopeItems", (string)null);
@@ -2982,16 +2985,16 @@ namespace YelG.DAL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("YelG.Model.Evaluations.Evaluation", "Evaluation")
-                        .WithMany("ScopeItems")
-                        .HasForeignKey("EvaluationId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("YelG.Model.Auth.User", "ModifiedBy")
                         .WithMany()
                         .HasForeignKey("ModifiedBy_PersonID")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("YelG.Model.Evaluations.EvaluationRound", "Round")
+                        .WithMany("ScopeItems")
+                        .HasForeignKey("RoundId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("YelG.Model.Scope.TaskTemplate", "TaskTemplate")
                         .WithMany()
@@ -3001,9 +3004,9 @@ namespace YelG.DAL.Migrations
 
                     b.Navigation("AddedBy");
 
-                    b.Navigation("Evaluation");
-
                     b.Navigation("ModifiedBy");
+
+                    b.Navigation("Round");
 
                     b.Navigation("TaskTemplate");
                 });
@@ -3102,13 +3105,13 @@ namespace YelG.DAL.Migrations
             modelBuilder.Entity("YelG.Model.Evaluations.Evaluation", b =>
                 {
                     b.Navigation("Answers");
-
-                    b.Navigation("ScopeItems");
                 });
 
             modelBuilder.Entity("YelG.Model.Evaluations.EvaluationRound", b =>
                 {
                     b.Navigation("Evaluations");
+
+                    b.Navigation("ScopeItems");
                 });
 
             modelBuilder.Entity("YelG.Model.QuestionBank.Category", b =>

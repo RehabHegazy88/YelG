@@ -30,18 +30,18 @@ namespace YelG.BLL.Repository.Scope
                 .ToListAsync(ct);
         }
 
-        public Task<List<ScopeItem>> GetScopeItemsAsync(long evaluationId, CancellationToken ct = default)
+        public Task<List<ScopeItem>> GetScopeItemsAsync(long roundId, CancellationToken ct = default)
         {
             return _context.ScopeItems
                 .AsNoTracking()
-                .Where(s => s.EvaluationId == evaluationId)
+                .Where(s => s.RoundId == roundId)
                 .ToListAsync(ct);
         }
 
-        public Task<ScopeItem?> GetItemForUpdateAsync(long evaluationId, long templateId, bool isOptionalService, CancellationToken ct = default)
+        public Task<ScopeItem?> GetItemForUpdateAsync(long roundId, long templateId, bool isOptionalService, CancellationToken ct = default)
         {
             return _context.ScopeItems.FirstOrDefaultAsync(s =>
-                s.EvaluationId == evaluationId && s.TaskTemplateId == templateId && s.IsOptionalService == isOptionalService, ct);
+                s.RoundId == roundId && s.TaskTemplateId == templateId && s.IsOptionalService == isOptionalService, ct);
         }
 
         public Task<TaskTemplate?> GetTemplateAsync(long templateId, CancellationToken ct = default)

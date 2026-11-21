@@ -26,10 +26,13 @@
 }
 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
     <p class="small text-secondary mb-0" style="max-width:70ch">كل مرة تُقيَّم فيها الشركة هي «تقييم» مستقل: الأول عند إضافتها، ثم كل إعادة تقييم. تبقى التقييمات السابقة كما هي لتُقارَن النتائج عبر الوقت.</p>
-    @if (User.IsAdmin())
-    {
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#roundModal">تقييم جديد للشركة</button>
-    }
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-ghost" asp-controller="Scope" asp-action="Company" asp-route-id="@f.Id">نطاق عمل الشركة</a>
+        @if (User.IsAdmin())
+        {
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#roundModal">تقييم جديد للشركة</button>
+        }
+    </div>
 </div>
 
 @if (rounds.Count == 0)
@@ -154,7 +157,7 @@
                             <td class="num text-nowrap">@(e.SubmittedAt is { } sent ? Labels.Day(sent) : "—")</td>
                             <td class="text-nowrap text-end">
                                 <a class="btn btn-ghost btn-sm" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">التقييم</a>
-                                <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id">نطاق العمل</a>
+                                <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id" title="ما تستدعيه إجابات هذا التقييم وحده">نطاقه</a>
                             </td>
                         </tr>
                     }

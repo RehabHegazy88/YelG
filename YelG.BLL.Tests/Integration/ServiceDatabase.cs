@@ -250,6 +250,11 @@ namespace YelG.BLL.Tests.Integration
         public IEvaluationService Evaluations { get; }
         public IScopeService Scope { get; }
 
+        /// <summary>The company an evaluation belongs to (the scope of work is the company's).</summary>
+        public Task<long> CompanyOfAsync(long evaluationId) =>
+            Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+                Context.Evaluations.Where(e => e.Id == evaluationId).Select(e => e.CompanyId));
+
         public ValueTask DisposeAsync() => Context.DisposeAsync();
     }
 }

@@ -152,7 +152,7 @@ namespace YelG.BLL.Services.Exports
             foreach (var e in evaluations)
             {
                 var (_, model) = await models.GetAsync(e.QuestionBankVersionId, ct);
-                var states = (await _scope.GetScopeItemsAsync(e.Id, ct))
+                var states = (await _scope.GetScopeItemsAsync(e.RoundId, ct))
                     .ToDictionary(s => (s.TaskTemplateId, s.IsOptionalService), ScopeItemState.From);
                 var scope = ScopeEngine.Generate(model, e.Answers.ToAnswerSet(), templates, rules, states);
                 var company = e.Company.Name;

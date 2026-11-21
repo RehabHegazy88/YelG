@@ -24,5 +24,8 @@ namespace YelG.Model.Evaluations
         public DateTimeOffset OpenedAt { get; set; }
 
         public ICollection<Evaluation> Evaluations { get; set; } = new List<Evaluation>();
+
+        /// <summary>What was set on the tasks of the company's scope of work in this round.</summary>
+        public ICollection<YelG.Model.Scope.ScopeItem> ScopeItems { get; set; } = new List<YelG.Model.Scope.ScopeItem>();
     }
 }
