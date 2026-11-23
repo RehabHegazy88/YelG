@@ -121,7 +121,7 @@ namespace YelG.BLL.Services.Exports
                     new("الإجابة", Wrap: true), new("الدرجة (0 – 1)", "0.00"), new("حرج"), new("مخالفة حرجة")
                 }, answers);
 
-            return await FinishAsync(book, "YELG-Evaluation-Results", $"تصدير نتائج {evaluations.Count} تقييم", ct);
+            return await FinishAsync(book, "YelG-Evaluation-Results", $"تصدير نتائج {evaluations.Count} تقييم", ct);
         }
 
         public async Task<ExportFile> ExportScopeAsync(long? evaluationId, CancellationToken ct = default)
@@ -223,7 +223,7 @@ namespace YelG.BLL.Services.Exports
                 .AddSheet("أساس التسعير", new Column[] { new("البند"), new("القيمة", "#,##0.##"), new("ملاحظة", Wrap: true) },
                     PricingRows(pricing));
 
-            var name = evaluations.Count == 1 ? "YELG-Scope-of-Work-" + evaluations[0].Id : "YELG-Scope-of-Work";
+            var name = evaluations.Count == 1 ? "YelG-Scope-of-Work-" + evaluations[0].Id : "YelG-Scope-of-Work";
             var details = evaluations.Count == 1
                 ? $"تصدير نطاق العمل: {evaluations[0].Company.Name}"
                 : $"تصدير نطاق العمل لعدد {evaluations.Count} تقييم";
@@ -273,7 +273,7 @@ namespace YelG.BLL.Services.Exports
                     questions.SelectMany(q => q.ScoreBands.OrderBy(b => b.SortOrder)
                         .Select(b => new object?[] { q.Code, b.MinValue, b.MaxValue, b.Score })));
 
-            return await FinishAsync(book, $"YELG-Question-Bank-v{version.VersionNo}",
+            return await FinishAsync(book, $"YelG-Question-Bank-v{version.VersionNo}",
                 $"تصدير بنك الأسئلة v{version.VersionNo}", ct);
         }
 
@@ -320,7 +320,7 @@ namespace YelG.BLL.Services.Exports
                 .AddSheet("المعدلات", new Column[] { new("البند"), new("القيمة", "#,##0.##"), new("ملاحظة", Wrap: true) },
                     PricingRows(pricing));
 
-            return await FinishAsync(book, "YELG-Task-Library",
+            return await FinishAsync(book, "YelG-Task-Library",
                 $"تصدير مكتبة المهام: {templates.Count} مهمة و{rules.Count} قاعدة", ct);
         }
 
@@ -343,7 +343,7 @@ namespace YelG.BLL.Services.Exports
             var details = total > rows.Count
                 ? $"تصدير سجل النشاط: أحدث {rows.Count} من {total} عملية"
                 : $"تصدير سجل النشاط: {rows.Count} عملية";
-            return await FinishAsync(book, "YELG-Activity-Log", details, ct);
+            return await FinishAsync(book, "YelG-Activity-Log", details, ct);
         }
 
         private async Task<List<Evaluation>> VisibleEvaluationsAsync(CancellationToken ct)

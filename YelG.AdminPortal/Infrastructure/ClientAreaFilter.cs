@@ -30,7 +30,7 @@ namespace YelG.AdminPortal.Infrastructure
             {
                 if (inPortal || inAccount) return;
                 context.Result = context.HttpContext.Request.IsAjax()
-                    ? new JsonResult(new { error = "هذه الصفحة لفريق YELG فقط." }) { StatusCode = StatusCodes.Status403Forbidden }
+                    ? new JsonResult(new { error = "هذه الصفحة لفريق YelG فقط." }) { StatusCode = StatusCodes.Status403Forbidden }
                     : new RedirectToActionResult("Index", PortalController, null);
             }
             else if (inPortal)

@@ -32,7 +32,7 @@ namespace YelG.BLL.Services.Companies
                 var people = m.Attendees.Where(a => a.Side == side).ToList();
                 if (people.Count == 0) continue;
                 html.Append("<h3 style=\"margin:16px 0 4px;font-size:15px;color:#0A3177\">الحضور من ")
-                    .Append(side == MeetingSide.Company ? E(minutes.CompanyName) : "YELG Advisory").Append("</h3><ul style=\"margin:0;padding-inline-start:20px\">");
+                    .Append(side == MeetingSide.Company ? E(minutes.CompanyName) : "YelG Advisory").Append("</h3><ul style=\"margin:0;padding-inline-start:20px\">");
                 foreach (var a in people)
                     html.Append("<li>").Append(E(a.Name)).Append(a.Title.Length > 0 ? " — " + E(a.Title) : "").Append("</li>");
                 html.Append("</ul>");
@@ -40,7 +40,7 @@ namespace YelG.BLL.Services.Companies
 
             Section(html, "ملخص الاجتماع", m.Summary);
             if (m.Decisions.Length > 0) Section(html, "القرارات والخطوات التالية", m.Decisions);
-            html.Append("<p style=\"margin-top:24px;color:#5A6690;font-size:12px\">أُرسل هذا المحضر من نظام YELG Lens. إذا كانت لديك ملاحظات عليه، يُرجى الرد على هذه الرسالة.</p></div>");
+            html.Append("<p style=\"margin-top:24px;color:#5A6690;font-size:12px\">أُرسل هذا المحضر من نظام YelG Lens. إذا كانت لديك ملاحظات عليه، يُرجى الرد على هذه الرسالة.</p></div>");
 
             var text = new StringBuilder()
                 .AppendLine($"محضر اجتماع رقم {m.Number} — {minutes.CompanyName}")
@@ -51,7 +51,7 @@ namespace YelG.BLL.Services.Companies
             {
                 var people = m.Attendees.Where(a => a.Side == side).ToList();
                 if (people.Count == 0) continue;
-                text.AppendLine().AppendLine(side == MeetingSide.Company ? $"الحضور من {minutes.CompanyName}:" : "الحضور من YELG Advisory:");
+                text.AppendLine().AppendLine(side == MeetingSide.Company ? $"الحضور من {minutes.CompanyName}:" : "الحضور من YelG Advisory:");
                 foreach (var a in people) text.AppendLine("- " + a.Name + (a.Title.Length > 0 ? " — " + a.Title : ""));
             }
             text.AppendLine().AppendLine("ملخص الاجتماع:").AppendLine(m.Summary);

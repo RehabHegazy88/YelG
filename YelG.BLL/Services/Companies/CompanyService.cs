@@ -287,7 +287,7 @@ namespace YelG.BLL.Services.Companies
                 }
                 if (user.CompanyId is not null)
                 {
-                    skipped.Add(new SkippedReviewer(id, "حساب عميل، وليس من فريق YELG."));
+                    skipped.Add(new SkippedReviewer(id, "حساب عميل، وليس من فريق YelG."));
                     continue;
                 }
                 if (!user.IsActive)

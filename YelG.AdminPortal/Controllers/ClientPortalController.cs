@@ -38,7 +38,7 @@ namespace YelG.AdminPortal.Controllers
             await using var stream = form.File?.OpenReadStream() ?? Stream.Null;
             await _portal.UploadDocumentAsync(
                 new AddDocumentRequest(form.Title, form.Kind, form.Notes, form.File?.FileName ?? string.Empty, form.File?.Length ?? 0), stream, ct);
-            TempData[Alerts.Success] = "تم رفع المستند ووصل إلى فريق YELG.";
+            TempData[Alerts.Success] = "تم رفع المستند ووصل إلى فريق YelG.";
             return RedirectToAction(nameof(Index));
         }
     }

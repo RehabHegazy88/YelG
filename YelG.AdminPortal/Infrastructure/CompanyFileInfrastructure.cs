@@ -65,7 +65,7 @@ namespace YelG.AdminPortal.Infrastructure
         public string? UserName { get; set; }
         public string? Password { get; set; }
         public string? FromAddress { get; set; }
-        public string FromName { get; set; } = "YELG Advisory";
+        public string FromName { get; set; } = "YelG Advisory";
 
         /// <summary>STARTTLS (port 587) by default; false for implicit TLS (port 465).</summary>
         public bool UseStartTls { get; set; } = true;

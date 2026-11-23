@@ -53,7 +53,7 @@ namespace YelG.Model.Companies
         public bool UploadedByClient { get; set; }
     }
 
-    /// <summary>A problem found at the company and what YELG recommends about it.</summary>
+    /// <summary>A problem found at the company and what YelG recommends about it.</summary>
     public class CompanyIssue : MainBaseEntity<User>
     {
         public long CompanyId { get; set; }

@@ -5,7 +5,7 @@
 }
 <div>
     <h2 class="page-title">@Model.CompanyName</h2>
-    <p class="lead-text">مرحبًا @Model.UserName. هنا ما يشاركه فريق YELG Advisory مع شركتكم: محاضر الاجتماعات والمستندات.</p>
+    <p class="lead-text">مرحبًا @Model.UserName. هنا ما يشاركه فريق YelG Advisory مع شركتكم: محاضر الاجتماعات والمستندات.</p>
 </div>
 
 @if (Model.CanViewMeetings)
@@ -65,7 +65,7 @@
                         <button type="submit" class="btn btn-primary">رفع</button>
                     </div>
                 </div>
-                <p class="small text-secondary mt-2 mb-0">PDF أو Word أو Excel أو PowerPoint أو صورة JPG/PNG، حتى @(CompanyFileType.MaxBytes / (1024 * 1024)) ميجابايت. يصل المستند مباشرة إلى فريق YELG.</p>
+                <p class="small text-secondary mt-2 mb-0">PDF أو Word أو Excel أو PowerPoint أو صورة JPG/PNG، حتى @(CompanyFileType.MaxBytes / (1024 * 1024)) ميجابايت. يصل المستند مباشرة إلى فريق YelG.</p>
             </form>
         }
         @if (Model.Documents.Count == 0)
@@ -97,5 +97,5 @@
 
 @if (!Model.CanViewMeetings && !Model.CanViewDocuments)
 {
-    <div class="empty">لا توجد أقسام متاحة لحسابك حاليًا. تواصلوا مع فريق YELG.</div>
+    <div class="empty">لا توجد أقسام متاحة لحسابك حاليًا. تواصلوا مع فريق YelG.</div>
 }

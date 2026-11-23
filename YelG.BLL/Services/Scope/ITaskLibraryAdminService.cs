@@ -3,7 +3,7 @@ using YelG.BLL.ViewModel;
 namespace YelG.BLL.Services.Scope
 {
     /// <summary>
-    /// Admin: the YELG task library, the effect of answers on the scope, and role rates.
+    /// Admin: the YelG task library, the effect of answers on the scope, and role rates.
     /// Not versioned — scope is generated live, so changes show in every evaluation's scope at once.
     /// </summary>
     public interface ITaskLibraryAdminService

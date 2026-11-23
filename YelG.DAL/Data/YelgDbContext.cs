@@ -63,7 +63,7 @@ namespace YelG.DAL.Data
         {
             base.OnModelCreating(builder);
 
-            // Every table is mapped by an IMap class in Maps/Main (accounts and YELG alike).
+            // Every table is mapped by an IMap class in Maps/Main (accounts and YelG alike).
             foreach (var mapping in MappingsHelper.GetMainMappings())
                 mapping.Visit(builder);
 

@@ -54,7 +54,7 @@ namespace YelG.BLL.Tests
             Assert.Equal(72, templates.Count);
             Assert.Equal(72, rules.Count);
             Assert.All(rules, r => Assert.Contains(r.TaskTemplate!, templates));
-            Assert.All(templates, t => Assert.Equal(0m, t.RoleHours.Total)); // hours still await YELG approval
+            Assert.All(templates, t => Assert.Equal(0m, t.RoleHours.Total)); // hours still await YelG approval
         }
     }
 }

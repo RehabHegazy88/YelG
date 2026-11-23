@@ -99,7 +99,7 @@ namespace YelG.BLL.Tests.Integration
                 testTemplateId, false, ScopeItemStatus.InProgress, TaskOwner.Client, new DateOnly(2026, 12, 31), "محضر اجتماع", false));
 
             var file = await admin.Exports.ExportScopeAsync(evaluationId);
-            Assert.StartsWith($"YELG-Scope-of-Work-{evaluationId}-", file.FileName);
+            Assert.StartsWith($"YelG-Scope-of-Work-{evaluationId}-", file.FileName);
             using var book = Open(file);
             Assert.Equal(new[] { "ملخص النطاق", "نطاق العمل", "توصيات وخدمات اختيارية", "أساس التسعير" }, book.Worksheets.Select(w => w.Name));
 
@@ -135,7 +135,7 @@ namespace YelG.BLL.Tests.Integration
                 .SingleAsync();
 
             var bankFile = await admin.Exports.ExportQuestionBankAsync(version.Id);
-            Assert.StartsWith($"YELG-Question-Bank-v{version.VersionNo}-", bankFile.FileName);
+            Assert.StartsWith($"YelG-Question-Bank-v{version.VersionNo}-", bankFile.FileName);
             using (var bank = Open(bankFile))
             {
                 Assert.Equal(version.Categories, bank.Worksheet("الفئات والأوزان").RowsUsed().Count() - 1);

@@ -28,7 +28,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="request-verification-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
-    <title>@ViewData["Title"] — YELG Lens</title>
+    <title>@ViewData["Title"] — YelG Lens</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Manrope:wght@400;600;700;800&family=Noto+Kufi+Arabic:wght@500;600;700&display=swap" rel="stylesheet">
@@ -40,7 +40,7 @@
 <div class="app-shell">
     <aside class="app-sidebar" aria-label="القائمة الرئيسية">
         <a class="brand-block" href="@(isClient ? Url.Action("Index", "ClientPortal") : Url.Action("Index", "Home"))">
-            <div class="brand">YELG Lens</div>
+            <div class="brand">YelG Lens</div>
             <div class="brand-sub">@(isClient ? "بوابة العميل" : "إدارة العملاء والتقييم")</div>
         </a>
 

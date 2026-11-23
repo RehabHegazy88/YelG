@@ -21,7 +21,7 @@ namespace YelG.Model.Enums
 
     public enum TaskOwner
     {
-        YelgTeam = 0,   // فريق YELG
+        YelgTeam = 0,   // فريق YelG
         Client = 1,     // العميل
         Shared = 2      // مشترك
     }
@@ -29,7 +29,7 @@ namespace YelG.Model.Enums
     public enum BasisStatus
     {
         Draft = 0,      // افتراض مبدئي
-        Approved = 1    // معتمد من YELG
+        Approved = 1    // معتمد من YelG
     }
 
     public enum RuleOperator

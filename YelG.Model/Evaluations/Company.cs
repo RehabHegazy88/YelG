@@ -38,7 +38,7 @@ namespace YelG.Model.Evaluations
         public string Address { get; set; } = string.Empty;
         public string Website { get; set; } = string.Empty;
 
-        /// <summary>The person YELG deals with at the company.</summary>
+        /// <summary>The person YelG deals with at the company.</summary>
         public string ContactName { get; set; } = string.Empty;
         public string ContactPhone { get; set; } = string.Empty;
         public string ContactEmail { get; set; } = string.Empty;

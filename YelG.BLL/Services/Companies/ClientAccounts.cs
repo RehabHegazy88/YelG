@@ -202,7 +202,7 @@ namespace YelG.BLL.Services.Companies
             if (document is null || document.CompanyId != companyId || !document.IsSharedWithClient)
                 throw new NotFoundException("المستند المطلوب غير موجود.");
 
-            var stream = _store.OpenRead(document.StoredName) ?? throw new NotFoundException("ملف المستند غير متاح الآن. تواصلوا مع فريق YELG.");
+            var stream = _store.OpenRead(document.StoredName) ?? throw new NotFoundException("ملف المستند غير متاح الآن. تواصلوا مع فريق YelG.");
             _log.Add("CLIENT_DOCUMENT_DOWNLOADED", $"تنزيل مستند من بوابة العميل ({document.Company.Name}): {document.Title}");
             await _unitOfWork.SaveChangesAsync(ct);
             return new DocumentDownload(stream, document.FileName, document.ContentType);
@@ -237,7 +237,7 @@ namespace YelG.BLL.Services.Companies
             var (userId, companyId) = _currentUser.RequireClient();
             var account = (await _users.GetByIdsAsync(new[] { userId }, ct)).FirstOrDefault();
             if (account is null || !account.IsActive || account.CompanyId != companyId)
-                throw new ForbiddenException("هذا الحساب غير متاح. تواصلوا مع فريق YELG.");
+                throw new ForbiddenException("هذا الحساب غير متاح. تواصلوا مع فريق YelG.");
             return (account, companyId);
         }
 

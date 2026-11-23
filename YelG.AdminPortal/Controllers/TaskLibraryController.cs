@@ -7,7 +7,7 @@ using YelG.Model.Auth;
 
 namespace YelG.AdminPortal.Controllers
 {
-    /// <summary>Admin: YELG task library, answer effects and role rates.</summary>
+    /// <summary>Admin: YelG task library, answer effects and role rates.</summary>
     [Authorize(Roles = AppRoles.Admin)]
     public class TaskLibraryController : Controller
     {

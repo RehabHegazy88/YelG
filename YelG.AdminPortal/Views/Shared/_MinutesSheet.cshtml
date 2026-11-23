@@ -7,7 +7,7 @@
 <article class="minutes" lang="ar">
     <header class="minutes-head">
         <div>
-            <div class="minutes-brand">YELG Advisory</div>
+            <div class="minutes-brand">YelG Advisory</div>
             <h1>محضر اجتماع</h1>
         </div>
         <div class="minutes-no">رقم <b class="num">@m.Number</b></div>
@@ -27,7 +27,7 @@
         @foreach (var side in new[] { MeetingSide.Company, MeetingSide.Yelg })
         {
             <section>
-                <h2>الحضور من @(side == MeetingSide.Company ? Model.CompanyName : "YELG Advisory")</h2>
+                <h2>الحضور من @(side == MeetingSide.Company ? Model.CompanyName : "YelG Advisory")</h2>
                 <ul>
                     @foreach (var a in m.Attendees.Where(a => a.Side == side))
                     {
@@ -55,6 +55,6 @@
 
     <footer class="minutes-foot">
         <div><span>عن الشركة</span><i></i></div>
-        <div><span>عن YELG Advisory</span><i></i></div>
+        <div><span>عن YelG Advisory</span><i></i></div>
     </footer>
 </article>

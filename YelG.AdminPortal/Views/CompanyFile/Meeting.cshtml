@@ -15,7 +15,7 @@
 <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
     <div>
         <h2 class="page-title">@(m is null ? "تسجيل اجتماع" : $"تعديل محضر الاجتماع رقم {m.Number}")</h2>
-        <p class="lead-text mb-3">@Model.CompanyName — اكتبي متى انعقد الاجتماع، من حضره من الشركة ومن فريق YELG، وملخص ما دار فيه. بعد الحفظ يظهر المحضر جاهزًا للطباعة والإرسال بالبريد.</p>
+        <p class="lead-text mb-3">@Model.CompanyName — اكتبي متى انعقد الاجتماع، من حضره من الشركة ومن فريق YelG، وملخص ما دار فيه. بعد الحفظ يظهر المحضر جاهزًا للطباعة والإرسال بالبريد.</p>
     </div>
     <a class="btn btn-ghost" asp-action="Index" asp-route-id="@Model.CompanyId" asp-route-tab="@CompanyFileTabs.Meetings">رجوع لملف الشركة</a>
 </div>
@@ -47,7 +47,7 @@
                         <td>
                             <select class="form-select form-select-sm" name="Attendees[@index].Side" aria-label="الجهة">
                                 <option value="Company" selected="@(a.Side == MeetingSide.Company)">الشركة</option>
-                                <option value="Yelg" selected="@(a.Side == MeetingSide.Yelg)">فريق YELG</option>
+                                <option value="Yelg" selected="@(a.Side == MeetingSide.Yelg)">فريق YelG</option>
                             </select>
                         </td>
                         <td><input class="form-control form-control-sm" name="Attendees[@index].Name" maxlength="150" value="@a.Name" aria-label="الاسم" /></td>
@@ -62,7 +62,7 @@
     </div>
     <div class="d-flex gap-2 mt-2">
         <button type="button" class="btn btn-ghost btn-sm" data-add-attendee="Company">+ حاضر من الشركة</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-add-attendee="Yelg">+ حاضر من YELG</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-add-attendee="Yelg">+ حاضر من YelG</button>
     </div>
     <p class="small text-secondary mt-2 mb-0">الصف الفارغ يُتجاهل. البريد الإلكتروني يُقترح كمستلم عند إرسال المحضر.</p>
 

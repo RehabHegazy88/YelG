@@ -47,7 +47,7 @@ namespace YelG.DAL.Seeding
             {
                 _db.PricingSettings.Add(new PricingSettings
                 {
-                    MethodologyNote = "الساعات افتراضات مبدئية وتحتاج معايرة من واقع ساعات YELG الفعلية."
+                    MethodologyNote = "الساعات افتراضات مبدئية وتحتاج معايرة من واقع ساعات YelG الفعلية."
                 });
                 await _db.SaveChangesAsync(ct);
             }
@@ -66,7 +66,7 @@ namespace YelG.DAL.Seeding
             var admin = new User
             {
                 UserName = adminUserName,
-                DisplayName = "YELG Admin",
+                DisplayName = "YelG Admin",
                 IsActive = true,
                 // The password comes from configuration, so others may know it: replaced at first sign-in.
                 MustChangePassword = true
@@ -96,7 +96,7 @@ namespace YelG.DAL.Seeding
                 version.VersionNo, version.Categories.Count, version.Categories.Sum(c => c.Questions.Count));
         }
 
-        /// <summary>First run only: the YELG task library and answer rules imported from Excel.</summary>
+        /// <summary>First run only: the YelG task library and answer rules imported from Excel.</summary>
         private async Task SeedTaskLibraryAsync(CancellationToken ct)
         {
             if (await _db.TaskTemplates.AnyAsync(ct)) return;

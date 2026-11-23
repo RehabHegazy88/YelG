@@ -33,7 +33,7 @@ namespace YelG.BLL.Common
         {
             TaskOwner.Client => "العميل",
             TaskOwner.Shared => "مشترك",
-            _ => "فريق YELG"
+            _ => "فريق YelG"
         };
 
         public static string Of(TaskPriority priority) => priority switch
@@ -106,7 +106,7 @@ namespace YelG.BLL.Common
 
         public static string Of(ConditionOperator op) => op == ConditionOperator.NotEquals ? "لا يساوي" : "يساوي";
 
-        public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YELG" : "افتراض مبدئي";
+        public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YelG" : "افتراض مبدئي";
 
         public static string Of(CompanyStatus status) => status switch
         {
@@ -132,7 +132,7 @@ namespace YelG.BLL.Common
             _ => "مفتوحة"
         };
 
-        public static string Of(MeetingSide side) => side == MeetingSide.Yelg ? "فريق YELG" : "الشركة";
+        public static string Of(MeetingSide side) => side == MeetingSide.Yelg ? "فريق YelG" : "الشركة";
 
         /// <summary>"1.4 م.ب", "320 ك.ب".</summary>
         public static string FileSize(long bytes) => bytes >= 1024 * 1024

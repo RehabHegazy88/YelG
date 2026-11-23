@@ -338,7 +338,7 @@
                         </div>
                         <p class="meeting-summary">@m.Summary</p>
                         <div class="small text-secondary mb-2">
-                            الحضور: @m.Attendees.Count(a => a.Side == MeetingSide.Company) من الشركة، @m.Attendees.Count(a => a.Side == MeetingSide.Yelg) من YELG
+                            الحضور: @m.Attendees.Count(a => a.Side == MeetingSide.Company) من الشركة، @m.Attendees.Count(a => a.Side == MeetingSide.Yelg) من YelG
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
                             <a class="btn btn-primary btn-sm" asp-action="Minutes" asp-route-id="@m.Id">المحضر (طباعة / إرسال)</a>
@@ -362,7 +362,7 @@
 
     case CompanyFileTabs.Issues:
         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
-            <span class="small text-secondary">ما وُجد من مشاكل لدى الشركة، وتوصية YELG في كل منها.</span>
+            <span class="small text-secondary">ما وُجد من مشاكل لدى الشركة، وتوصية YelG في كل منها.</span>
             <button type="button" class="btn btn-primary" data-issue-new>إضافة مشكلة وتوصية</button>
         </div>
         @if (f.Issues.Count == 0)

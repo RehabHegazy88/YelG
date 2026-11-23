@@ -57,7 +57,7 @@ namespace YelG.Model.Auth
 
         /// <summary>
         /// Set for a client account: a person from that company, who signs in to the client portal only and
-        /// sees only what the three permissions below allow. Null for YELG's own users.
+        /// sees only what the three permissions below allow. Null for YelG's own users.
         /// </summary>
         public long? CompanyId { get; set; }
 

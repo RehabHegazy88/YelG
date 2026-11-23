@@ -344,7 +344,7 @@ namespace YelG.BLL.Services.Companies
             if (attendees.All(a => a.Side != MeetingSide.Company))
                 throw new BusinessRuleException("أضيفي حاضرًا واحدًا على الأقل من الشركة.");
             if (attendees.All(a => a.Side != MeetingSide.Yelg))
-                throw new BusinessRuleException("أضيفي حاضرًا واحدًا على الأقل من فريق YELG.");
+                throw new BusinessRuleException("أضيفي حاضرًا واحدًا على الأقل من فريق YelG.");
 
             Meeting meeting;
             if (meetingId is { } id)

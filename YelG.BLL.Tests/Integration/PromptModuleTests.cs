@@ -77,7 +77,7 @@ namespace YelG.BLL.Tests.Integration
 
         private static SavePromptRequest NewPrompt(string title, string dataset = EvaluationDataset.DatasetKey,
             PromptOutputKind kind = PromptOutputKind.Text, string? model = null, bool active = true) => new(
-            title, "وصف", dataset, kind, model, "أنت محلل مالي في YELG Advisory تكتب بإيجاز ووضوح.", "لخّص أهم ثلاثة مخاطر في نقاط قصيرة.", active);
+            title, "وصف", dataset, kind, model, "أنت محلل مالي في YelG Advisory تكتب بإيجاز ووضوح.", "لخّص أهم ثلاثة مخاطر في نقاط قصيرة.", active);
 
         // ---------------- settings ----------------
 

@@ -10,7 +10,7 @@ namespace YelG.DAL.Abstractions
         /// <summary>A client account (a person from a client company): the client portal only.</summary>
         bool IsClient { get; }
 
-        /// <summary>The client account's company; null for YELG's own users.</summary>
+        /// <summary>The client account's company; null for YelG's own users.</summary>
         long? CompanyId { get; }
     }
 }

@@ -1,4 +1,4 @@
-﻿// YELG Lens — shared helpers for every page.
+﻿// YelG Lens — shared helpers for every page.
 (function () {
     'use strict';
 

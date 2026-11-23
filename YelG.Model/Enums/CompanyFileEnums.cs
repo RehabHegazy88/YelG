@@ -11,7 +11,7 @@ namespace YelG.Model.Enums
         Other = 9
     }
 
-    /// <summary>Where a company stands with YELG. A new company starts under assessment.</summary>
+    /// <summary>Where a company stands with YelG. A new company starts under assessment.</summary>
     public enum CompanyStatus
     {
         UnderAssessment = 0,
