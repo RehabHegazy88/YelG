@@ -131,7 +131,7 @@ namespace YelG.WebSite.Controllers
 
         private string Message(string error, string lang) => error switch
         {
-            "name" or "email" or "phone" => _ui.Validation(lang).GetValueOrDefault(error, error),
+            "name" or "email" => _ui.Validation(lang).GetValueOrDefault(error, error),
             _ when error.StartsWith('q') => CareerTexts.Get(error.EndsWith(":long", StringComparison.Ordinal) ? "err.answerLong" : "err.answer", lang),
             _ => CareerTexts.Get("err." + error, lang).Replace("{max}", $"{_applications.MaxCvBytes / (1024 * 1024)} {(lang == "en" ? "MB" : "ميجابايت")}")
         };

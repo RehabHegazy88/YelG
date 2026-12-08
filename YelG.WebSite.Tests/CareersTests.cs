@@ -24,14 +24,14 @@ namespace YelG.WebSite.Tests
             Assert.Equal(extension, CvFileType.Detect(System.Text.Encoding.Latin1.GetBytes(head), name)?.Extension);
 
         [Fact]
-        public async Task An_application_needs_a_name_an_email_a_cv_and_consent()
+        public async Task An_application_needs_a_name_an_email_a_phone_a_cv_and_consent()
         {
             var (errors, _) = await ApplicationRules.ValidateAsync(new ApplicationInput { LinkedIn = "javascript:alert(1)" }, null, 1000);
-            Assert.Equal(new[] { "name", "email", "linkedin", "consent", "cv" }, errors);
+            Assert.Equal(new[] { "name", "email", "phone", "linkedin", "consent", "cv" }, errors);
 
             using var big = new MemoryStream(new byte[2000]);
             var (sizeErrors, _) = await ApplicationRules.ValidateAsync(
-                new ApplicationInput { Name = "Mona", Email = "mona@company.com", Consent = true }, new CvUpload(big, "cv.pdf", big.Length), 1000);
+                new ApplicationInput { Name = "Mona", Email = "mona@company.com", Phone = "+20 100 000 0000", Consent = true }, new CvUpload(big, "cv.pdf", big.Length), 1000);
             Assert.Equal(new[] { "cvSize" }, sizeErrors);
         }
 
@@ -247,6 +247,7 @@ namespace YelG.WebSite.Tests
                 { new StringContent(token), "__RequestVerificationToken" },
                 { new StringContent("Mona Test"), "name" },
                 { new StringContent(email), "email" },
+                { new StringContent("+20 100 000 0000"), "phone" },
                 { new StringContent("true"), "consent" },
                 { new StringContent("Six years in accounting."), "message" }
             };
@@ -324,7 +325,10 @@ namespace YelG.WebSite.Tests
                     CareerRoleId = _roleId, Kind = QuestionKind.MultipleChoice, Text = new LocalizedText("الأنظمة التي استخدمتها", "Systems you have used"),
                     Options = new LocalizedText("Odoo\nSAP\nOracle", "Odoo\nSAP\nOracle"), SortOrder = 2
                 };
-                db.CareerRoleQuestions.AddRange(q1, q2);
+                // two more (optional) questions: with four the form is filled in steps
+                var q3 = new CareerRoleQuestion { CareerRoleId = _roleId, Kind = QuestionKind.ShortText, Text = new LocalizedText("الراتب المتوقع", "Expected salary"), IsRequired = false, SortOrder = 3 };
+                var q4 = new CareerRoleQuestion { CareerRoleId = _roleId, Kind = QuestionKind.ShortText, Text = new LocalizedText("فترة الإشعار", "Notice period"), IsRequired = false, SortOrder = 4 };
+                db.CareerRoleQuestions.AddRange(q1, q2, q3, q4);
                 await db.SaveChangesAsync();
                 (yesNo, choice) = (q1.Id, q2.Id);
             }
@@ -334,6 +338,16 @@ namespace YelG.WebSite.Tests
             var page = await Html.GetAsync(client, "/en/careers/test-senior-accountant");
             Assert.Equal(2, page.QuerySelectorAll($"#applyForm input[name=q{yesNo}]").Length);
             Assert.Equal(3, page.QuerySelectorAll($"#applyForm input[type=checkbox][name=q{choice}]").Length);
+            // the mobile number is required; the steps: the applicant's details, the four questions, the note and consent
+            Assert.Equal("true", page.QuerySelector("#aPhone")!.GetAttribute("aria-required"));
+            var steps = page.QuerySelectorAll("#applyForm [data-step]");
+            Assert.Equal(3, steps.Length);
+            Assert.NotNull(steps[0].QuerySelector("#aCv"));
+            Assert.Equal(4, steps[1].QuerySelectorAll("[data-q]").Length);
+            Assert.NotNull(steps[2].QuerySelector("#aConsent"));
+            Assert.NotNull(page.QuerySelector("#applyForm [data-step-next]"));
+            // the general form has no questions and no steps
+            Assert.Empty((await Html.GetAsync(client, "/en/careers")).QuerySelectorAll("#applyForm [data-step]"));
 
             var pdf = "%PDF-1.4\n%%EOF"u8.ToArray();
             var missing = await ApplyAsync(client, pdf, "cv.pdf", $"q-{Guid.NewGuid():N}@test.local");

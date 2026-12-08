@@ -375,11 +375,43 @@
       var e = err(name); e.hidden = true; e.textContent = '';
     }
 
+    // the form in steps (a role with many questions): one step shows at a time
+    var steps = $$('[data-step]', el), at = 0, stepOf = {};
+    var stepped = steps.length > 1, last = steps.length - 1;
+    var back = $('[data-step-back]', el), next = $('[data-step-next]', el);
+    function go(i, focus) {
+      at = i;
+      steps.forEach(function (s, k) { s.hidden = k !== i; });
+      $('[data-steps-count]', el).textContent = (el.getAttribute('data-step-label') || '').replace('{n}', i + 1).replace('{total}', steps.length);
+      $('[data-steps-bar]', el).style.width = ((i + 1) * 100 / steps.length) + '%';
+      back.hidden = i === 0;
+      next.hidden = i === last;
+      button.hidden = i !== last;
+      if (focus) {
+        var top = el.getBoundingClientRect().top;
+        if (top < 0) window.scrollBy(0, top - 16);
+        var title = $('.fstep-title', steps[i]);
+        if (title) title.focus({ preventScroll: true });
+      }
+    }
+    // Next: only this step's fields are checked
+    function forward() {
+      var errs = validate(), mine = order.filter(function (name) { return stepOf[name] === at; }), here = {};
+      mine.forEach(function (name) { if (errs[name]) here[name] = errs[name]; });
+      if (show(here, mine)) return;
+      go(at + 1, true);
+    }
+    // an error on another step: open the first step that has one
+    function reveal(errs) {
+      if (!stepped) return;
+      for (var k = 0; k < order.length; k++) if (errs[order[k]]) { if (stepOf[order[k]] !== at) go(stepOf[order[k]], false); return; }
+    }
+
     function validate() {
       var f = el.elements, e = {};
       if (f.name.value.trim().length < 2) e.name = messages.name;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) e.email = messages.email;
-      if (f.phone.value.trim() && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.value.trim())) e.phone = messages.phone;
+      if (!/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.value.trim())) e.phone = messages.phone;
       if (f.linkedIn.value.trim() && !/^https:\/\/\S+$/.test(f.linkedIn.value.trim())) e.linkedIn = messages.linkedin;
       var file = f.cv.files && f.cv.files[0];
       if (!file) e.cv = messages.cv;
@@ -399,9 +431,9 @@
       return e;
     }
 
-    function show(errs) {
+    function show(errs, names) {
       var count = 0, first = null;
-      order.forEach(function (name) {
+      (names || order).forEach(function (name) {
         if (errs[name]) {
           count++;
           if (!first) first = inputs(name)[0];
@@ -429,13 +461,28 @@
         f.addEventListener(f.type === 'checkbox' || f.type === 'radio' || f.type === 'file' ? 'change' : 'input', function () { clear(name); });
       });
     });
+    if (stepped) {
+      order.forEach(function (name) {
+        var f = field(name);
+        steps.forEach(function (s, k) { if (s.contains(f)) stepOf[name] = k; });
+      });
+      el.classList.add('is-steps');
+      $('[data-steps-top]', el).hidden = false;
+      back.addEventListener('click', function () { summary.hidden = true; go(at - 1, true); });
+      next.addEventListener('click', forward);
+      go(0, false);
+    }
 
     el.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (busy) return;
       sent.hidden = true;
       failed.hidden = true;
-      if (show(validate())) return;
+      // Enter in a field before the last step moves on instead of sending
+      if (stepped && at < last) { forward(); return; }
+      var problems = validate();
+      reveal(problems);
+      if (show(problems)) return;
 
       busy = true;
       button.disabled = true;
@@ -445,10 +492,12 @@
         .then(function (res) {
           if (res.status === 200 && res.data.ok) {
             el.reset();
+            if (stepped) go(0, false);
             done(sent);
           } else if (res.status === 422 && res.data.errors) {
             var errs = {};
             Object.keys(res.data.errors).forEach(function (k) { errs[keyOf[k] || k] = res.data.errors[k]; });
+            reveal(errs);
             show(errs);
           } else {
             if (res.data && res.data.message) $('strong', failed).textContent = res.data.message;
