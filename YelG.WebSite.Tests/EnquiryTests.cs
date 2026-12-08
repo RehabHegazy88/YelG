@@ -21,7 +21,7 @@ namespace YelG.WebSite.Tests
 
         private static EnquiryInput Valid() => new()
         {
-            Name = "سارة", Email = "sara@company.com", Company = "شركة", Service = "acc",
+            Name = "سارة", Email = "sara@company.com", Company = "شركة", Phone = "010 0667 7363", Service = "acc",
             Message = "نريد مراجعة دفاترنا قبل نهاية العام.", Consent = true
         };
 
@@ -35,6 +35,7 @@ namespace YelG.WebSite.Tests
         [InlineData("email", "sara@company.com\r\nBcc: x@evil.example")]
         [InlineData("company", " ")]
         [InlineData("phone", "abc")]
+        [InlineData("phone", "")]
         [InlineData("service", "hacked")]
         [InlineData("service", "")]
         [InlineData("message", "قصيرة جدًا")]
@@ -67,8 +68,14 @@ namespace YelG.WebSite.Tests
         [InlineData("+20 010 0667 7363", true)]
         [InlineData("0020 12 2345 1789", true)]
         [InlineData("+20 2 2735 1234", true)]           // a Cairo landline
-        [InlineData("+966 50 123 9876", true)]          // another country
+        [InlineData("+966 50 123 9876", true)]          // other countries, with their code
         [InlineData("+1 (415) 555-2671", true)]
+        [InlineData("+44 20 7946 0958", true)]
+        [InlineData("00971 4 123 9876", true)]
+        [InlineData("0501239876", true)]                // written the local way, not an Egyptian mobile
+        [InlineData("+999 50 123 9876", false)]         // no such country code
+        [InlineData("+0 50 123 9876", false)]
+        [InlineData("+1 415 555 267", false)]           // North America is ten digits after the 1
         [InlineData("01306677363", false)]              // 013 is not a mobile network
         [InlineData("0100667736", false)]               // a digit short
         [InlineData("010066773633", false)]             // a digit too many
@@ -83,20 +90,21 @@ namespace YelG.WebSite.Tests
         public void Phone_numbers_must_be_plausible(string phone, bool valid) => Assert.Equal(valid, ContactRules.IsPhone(phone));
 
         [Fact]
-        public void Not_sure_is_a_valid_choice_and_the_phone_is_optional()
+        public void Not_sure_is_a_valid_choice_and_the_phone_is_required()
         {
             var input = Valid();
             input.Service = EnquiryInput.NotSure;
-            input.Phone = "";
             Assert.Empty(EnquiryRules.Validate(input, Keys));
-            input.Phone = "+20 10 0667 7363";
+            input.Phone = "+966 50 123 9876";
             Assert.Empty(EnquiryRules.Validate(input, Keys));
+            input.Phone = " ";
+            Assert.Equal(new[] { "phone" }, EnquiryRules.Validate(input, Keys));
         }
 
         [Fact]
         public void Consent_is_not_asked_for() => Assert.Empty(EnquiryRules.Validate(new EnquiryInput
         {
-            Name = "Sara", Email = "sara@company.com", Company = "Co", Service = "acc", Message = new string('x', 20)
+            Name = "Sara", Email = "sara@company.com", Company = "Co", Phone = "01006677363", Service = "acc", Message = new string('x', 20)
         }, Keys));
 
         [Fact]

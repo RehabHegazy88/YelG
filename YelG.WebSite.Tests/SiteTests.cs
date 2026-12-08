@@ -125,6 +125,7 @@ namespace YelG.WebSite.Tests
             form.Set("name", "Site Test");
             form.Set("email", email);
             form.Set("company", "Test Co");
+            form.Set("phone", "+966 50 123 9876");
             form.Set("service", "tax");
             form.Set("message", "Testing the whole form through the site.");
             form.Set("consent", "true");

@@ -43,7 +43,7 @@ namespace YelG.WebSite.Application.Enquiries
             if (Trim(input.Name).Length is < 2 or > 150) errors.Add("name");
             if (!ContactRules.IsEmail(Trim(input.Email))) errors.Add("email");
             if (Trim(input.Company).Length is < 2 or > 200) errors.Add("company");
-            if (Trim(input.Phone) is { Length: > 0 } phone && !ContactRules.IsPhone(phone)) errors.Add("phone");
+            if (!ContactRules.IsPhone(Trim(input.Phone))) errors.Add("phone");
             var service = Trim(input.Service);
             if (service != EnquiryInput.NotSure && !serviceKeys.Contains(service)) errors.Add("service");
             if (Trim(input.Message).Length is < MessageMinLength or > 5000) errors.Add("message");

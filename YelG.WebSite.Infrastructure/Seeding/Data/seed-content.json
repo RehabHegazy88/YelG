@@ -1994,7 +1994,7 @@
    "name": "يرجى إدخال الاسم الكامل.",
    "email": "يرجى إدخال بريد إلكتروني صحيح، مثل name@company.com.",
    "company": "يرجى إدخال اسم الشركة.",
-   "phone": "يرجى إدخال رقم هاتف صحيح، أو ترك الحقل فارغًا.",
+   "phone": "يرجى إدخال رقم هاتف صحيح. للأرقام خارج مصر اكتب كود الدولة، مثل +966.",
    "service": "يرجى اختيار الخدمة، أو اختيار «غير متأكد بعد».",
    "message": "يرجى توضيح طلبك بشكل أكبر (20 حرفًا على الأقل).",
    "consent": "يرجى الموافقة على استخدام بياناتك للرد على طلبك."
@@ -2003,7 +2003,7 @@
    "name": "Please enter your full name.",
    "email": "Please enter a valid email address, e.g. name@company.com.",
    "company": "Please enter your company name.",
-   "phone": "Please enter a valid phone number, or leave this blank.",
+   "phone": "Please enter a valid phone number. For numbers outside Egypt add the country code, e.g. +966.",
    "service": "Please choose a service, or select “Not sure yet”.",
    "message": "Please tell us a little more (at least 20 characters).",
    "consent": "Please confirm we may use your details to respond."

@@ -283,8 +283,8 @@
   "en": "Please enter your company name."
  },
  "validation.phone": {
-  "ar": "يرجى إدخال رقم هاتف صحيح، أو ترك الحقل فارغًا.",
-  "en": "Please enter a valid phone number, or leave this blank."
+  "ar": "يرجى إدخال رقم هاتف صحيح. للأرقام خارج مصر اكتب كود الدولة، مثل +966.",
+  "en": "Please enter a valid phone number. For numbers outside Egypt add the country code, e.g. +966."
  },
  "validation.service": {
   "ar": "يرجى اختيار الخدمة، أو اختيار «غير متأكد بعد».",

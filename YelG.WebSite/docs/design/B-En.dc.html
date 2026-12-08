@@ -830,7 +830,7 @@ class Component extends DCLogic {
     if (!f.name || f.name.trim().length < 2) e.name = 'Please enter your full name.';
     if (!f.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Please enter a valid email address, e.g. name@company.com.';
     if (!f.company || f.company.trim().length < 2) e.company = 'Please enter your company name.';
-    if (f.phone && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.trim())) e.phone = 'Please enter a valid phone number, or leave this blank.';
+    if (f.phone && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.trim())) e.phone = 'Please enter a valid phone number. For numbers outside Egypt add the country code, e.g. +966.';
     if (!f.service) e.service = 'Please choose a service, or select “Not sure yet”.';
     if (!f.message || f.message.trim().length < 20) e.message = 'Please tell us a little more (at least 20 characters).';
     if (!f.consent) e.consent = 'Please confirm we may use your details to respond.';

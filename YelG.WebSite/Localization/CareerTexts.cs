@@ -74,7 +74,7 @@ namespace YelG.WebSite.Localization
             ["err.cvSize"] = ("حجم الملف أكبر من {max}.", "The file is larger than {max}."),
             ["err.answer"] = ("يرجى الإجابة عن هذا السؤال.", "Please answer this question."),
             ["err.answerLong"] = ("الإجابة أطول من المسموح.", "This answer is too long."),
-            ["err.phone"] = ("يرجى إدخال رقم موبايل صحيح.", "Please enter a valid mobile number."),
+            ["err.phone"] = ("يرجى إدخال رقم هاتف صحيح. للأرقام خارج مصر اكتب كود الدولة، مثل +966.", "Please enter a valid phone number. For numbers outside Egypt add the country code, e.g. +966."),
             ["stepOf"] = ("الخطوة {n} من {total}", "Step {n} of {total}"),
             ["stepDetails"] = ("بياناتك", "Your details"),
             ["stepQuestions"] = ("أسئلة عن خبرتك", "About your experience"),

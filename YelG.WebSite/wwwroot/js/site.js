@@ -14,7 +14,19 @@
   function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 
   /* A real email address and phone number, as the server's ContactRules: placeholder and throwaway addresses,
-     mistyped mail domains and made-up numbers are refused, and an Egyptian mobile must be a real one. */
+     mistyped mail domains and made-up numbers are refused. A number may be from any country: with a + (or 00) it
+     has to start with a real country code; written the Egyptian way (01…) it must be a real mobile. */
+  var CODES2 = ' 20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98 ';
+  var CODES3 = [[211, 213], [216, 216], [218, 218], [220, 258], [260, 269], [290, 291], [297, 299], [350, 359], [370, 378], [380, 383], [385, 387],
+    [389, 389], [420, 421], [423, 423], [500, 509], [590, 599], [670, 670], [672, 683], [685, 692], [850, 850], [852, 853], [855, 856],
+    [880, 880], [886, 886], [960, 968], [970, 977], [992, 996], [998, 998]];
+  function countryCodeLength(digits) {
+    if (digits.charAt(0) === '1' || digits.charAt(0) === '7') return 1;
+    if (CODES2.indexOf(' ' + digits.slice(0, 2) + ' ') >= 0) return 2;
+    var three = Number(digits.slice(0, 3));
+    for (var i = 0; i < CODES3.length; i++) if (three >= CODES3[i][0] && three <= CODES3[i][1]) return 3;
+    return 0;
+  }
   var PLACEHOLDER_NAMES = ' test testing tester asd asdf asdasd qwe qwerty abc abcd xyz xxx fake noemail nomail none null na example sample demo email mail name user anonymous 123 1234 12345 123456 ';
   var REFUSED_DOMAINS = ' example.com example.org example.net test.com test.test email.com mail.com domain.com' +
     ' mailinator.com yopmail.com guerrillamail.com guerrillamail.net sharklasers.com 10minutemail.com tempmail.com temp-mail.org tempmail.net' +
@@ -41,6 +53,12 @@
       if ('01234567890123456789'.indexOf(w) >= 0 || '98765432109876543210'.indexOf(w) >= 0) return false;
     }
     function mobile(n) { return n.length === 10 && '0125'.indexOf(n.charAt(1)) >= 0; }
+    if (international) {
+      var code = countryCodeLength(digits);
+      if (!code) return false;
+      if (digits.charAt(0) === '1') return digits.length === 11;
+      if (digits.length - code < 6) return false;
+    }
     if (international && digits.slice(0, 2) === '20') {
       var national = digits.slice(2);
       if (national.charAt(0) === '0') national = national.slice(1);
@@ -148,7 +166,7 @@
       if (!f.name || f.name.trim().length < 2) e.name = messages.name;
       if (!validEmail(f.email)) e.email = messages.email;
       if (!f.company || f.company.trim().length < 2) e.company = messages.company;
-      if (f.phone && f.phone.trim() && !validPhone(f.phone)) e.phone = messages.phone;
+      if (!validPhone(f.phone)) e.phone = messages.phone;
       if (!f.service) e.service = messages.service;
       if (!f.message || f.message.trim().length < 20) e.message = messages.message;
       return e;
