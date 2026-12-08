@@ -88,7 +88,7 @@
       if (field) field.setAttribute('aria-invalid', 'false');
       if (err) { err.hidden = true; err.textContent = ''; }
     },
-    error: function (name) { return doc.getElementById({ name: 'eName', email: 'eEmail', company: 'eCompany', phone: 'ePhone', service: 'eService', message: 'eMsg', consent: 'eConsent' }[name]); }
+    error: function (name) { return doc.getElementById({ name: 'eName', email: 'eEmail', company: 'eCompany', phone: 'ePhone', service: 'eService', message: 'eMsg' }[name]); }
   };
 
   function consultForm() {
@@ -98,11 +98,11 @@
     var messages = JSON.parse(el.getAttribute('data-messages') || '{}');
     var summaryTemplate = el.getAttribute('data-error-summary') || '';
     var summary = $('[data-error-summary-box]', el);
-    var order = ['name', 'email', 'company', 'phone', 'service', 'message', 'consent'];
+    var order = ['name', 'email', 'company', 'phone', 'service', 'message'];
 
     function values() {
       var f = el.elements;
-      return { name: f.name.value, email: f.email.value, company: f.company.value, phone: f.phone.value, service: f.service.value, message: f.message.value, consent: f.consent.checked };
+      return { name: f.name.value, email: f.email.value, company: f.company.value, phone: f.phone.value, service: f.service.value, message: f.message.value };
     }
 
     // the prototype's validate(), with the same rules and messages
@@ -114,7 +114,6 @@
       if (f.phone && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.trim())) e.phone = messages.phone;
       if (!f.service) e.service = messages.service;
       if (!f.message || f.message.trim().length < 20) e.message = messages.message;
-      if (!f.consent) e.consent = messages.consent;
       return e;
     }
 
@@ -357,20 +356,62 @@
     var sent = $('[data-sent]', el), failed = $('[data-failed]', el), button = $('.cform-submit', el), busy = false;
     var fields = { name: 'aName', email: 'aEmail', phone: 'aPhone', linkedIn: 'aLinkedIn', cv: 'aCv', message: 'aMsg', consent: 'aConsent' };
     var keyOf = { linkedin: 'linkedIn' };
-    var order = ['name', 'email', 'phone', 'linkedIn', 'cv', 'message', 'consent'];
+    var order = ['name', 'email', 'phone', 'linkedIn', 'cv'];
+    // the role's extra questions (q{id}): a text field, or a group of radio buttons / checkboxes
+    var questions = $$('[data-q]', el).map(function (box) {
+      var q = { name: box.getAttribute('data-q'), kind: box.getAttribute('data-kind'), required: box.getAttribute('data-required') === 'true',
+        max: Number(box.getAttribute('data-max')) || 0, box: box };
+      fields[q.name] = q.kind === 'text' ? $('.in', box).id : box.id;
+      order.push(q.name);
+      return q;
+    });
+    order.push('message', 'consent');
 
     function field(name) { return doc.getElementById(fields[name]); }
     function err(name) { return doc.getElementById('e' + fields[name]); }
+    function inputs(name) { var f = field(name); return /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) ? [f] : $$('input', f); }
     function clear(name) {
-      field(name).setAttribute('aria-invalid', 'false');
+      inputs(name).forEach(function (i) { i.setAttribute('aria-invalid', 'false'); });
       var e = err(name); e.hidden = true; e.textContent = '';
+    }
+
+    // the form in steps (a role with many questions): one step shows at a time
+    var steps = $$('[data-step]', el), at = 0, stepOf = {};
+    var stepped = steps.length > 1, last = steps.length - 1;
+    var back = $('[data-step-back]', el), next = $('[data-step-next]', el);
+    function go(i, focus) {
+      at = i;
+      steps.forEach(function (s, k) { s.hidden = k !== i; });
+      $('[data-steps-count]', el).textContent = (el.getAttribute('data-step-label') || '').replace('{n}', i + 1).replace('{total}', steps.length);
+      $('[data-steps-bar]', el).style.width = ((i + 1) * 100 / steps.length) + '%';
+      back.hidden = i === 0;
+      next.hidden = i === last;
+      button.hidden = i !== last;
+      if (focus) {
+        var top = el.getBoundingClientRect().top;
+        if (top < 0) window.scrollBy(0, top - 16);
+        var title = $('.fstep-title', steps[i]);
+        if (title) title.focus({ preventScroll: true });
+      }
+    }
+    // Next: only this step's fields are checked
+    function forward() {
+      var errs = validate(), mine = order.filter(function (name) { return stepOf[name] === at; }), here = {};
+      mine.forEach(function (name) { if (errs[name]) here[name] = errs[name]; });
+      if (show(here, mine)) return;
+      go(at + 1, true);
+    }
+    // an error on another step: open the first step that has one
+    function reveal(errs) {
+      if (!stepped) return;
+      for (var k = 0; k < order.length; k++) if (errs[order[k]]) { if (stepOf[order[k]] !== at) go(stepOf[order[k]], false); return; }
     }
 
     function validate() {
       var f = el.elements, e = {};
       if (f.name.value.trim().length < 2) e.name = messages.name;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) e.email = messages.email;
-      if (f.phone.value.trim() && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.value.trim())) e.phone = messages.phone;
+      if (!/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.value.trim())) e.phone = messages.phone;
       if (f.linkedIn.value.trim() && !/^https:\/\/\S+$/.test(f.linkedIn.value.trim())) e.linkedIn = messages.linkedin;
       var file = f.cv.files && f.cv.files[0];
       if (!file) e.cv = messages.cv;
@@ -378,16 +419,25 @@
       else if (file.size > maxBytes) e.cv = messages.cvSize;
       if (f.message.value.length > 3000) e.message = messages.message;
       if (!f.consent.checked) e.consent = messages.consent;
+      questions.forEach(function (q) {
+        if (q.kind === 'text') {
+          var v = field(q.name).value.trim();
+          if (q.required && !v) e[q.name] = messages.answer;
+          else if (q.max && v.length > q.max) e[q.name] = messages.answerLong;
+        } else if (q.required && !$$('input:checked', q.box).length) {
+          e[q.name] = messages.answer;
+        }
+      });
       return e;
     }
 
-    function show(errs) {
+    function show(errs, names) {
       var count = 0, first = null;
-      order.forEach(function (name) {
+      (names || order).forEach(function (name) {
         if (errs[name]) {
           count++;
-          if (!first) first = field(name);
-          field(name).setAttribute('aria-invalid', 'true');
+          if (!first) first = inputs(name)[0];
+          inputs(name).forEach(function (i) { i.setAttribute('aria-invalid', 'true'); });
           err(name).textContent = errs[name];
           err(name).hidden = false;
         } else {
@@ -407,16 +457,32 @@
     function done(box) { box.hidden = false; setTimeout(function () { box.focus(); }, 30); }
 
     order.forEach(function (name) {
-      var f = field(name);
-      f.addEventListener(f.type === 'checkbox' || f.type === 'file' ? 'change' : 'input', function () { clear(name); });
+      inputs(name).forEach(function (f) {
+        f.addEventListener(f.type === 'checkbox' || f.type === 'radio' || f.type === 'file' ? 'change' : 'input', function () { clear(name); });
+      });
     });
+    if (stepped) {
+      order.forEach(function (name) {
+        var f = field(name);
+        steps.forEach(function (s, k) { if (s.contains(f)) stepOf[name] = k; });
+      });
+      el.classList.add('is-steps');
+      $('[data-steps-top]', el).hidden = false;
+      back.addEventListener('click', function () { summary.hidden = true; go(at - 1, true); });
+      next.addEventListener('click', forward);
+      go(0, false);
+    }
 
     el.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (busy) return;
       sent.hidden = true;
       failed.hidden = true;
-      if (show(validate())) return;
+      // Enter in a field before the last step moves on instead of sending
+      if (stepped && at < last) { forward(); return; }
+      var problems = validate();
+      reveal(problems);
+      if (show(problems)) return;
 
       busy = true;
       button.disabled = true;
@@ -426,10 +492,12 @@
         .then(function (res) {
           if (res.status === 200 && res.data.ok) {
             el.reset();
+            if (stepped) go(0, false);
             done(sent);
           } else if (res.status === 422 && res.data.errors) {
             var errs = {};
             Object.keys(res.data.errors).forEach(function (k) { errs[keyOf[k] || k] = res.data.errors[k]; });
+            reveal(errs);
             show(errs);
           } else {
             if (res.data && res.data.message) $('strong', failed).textContent = res.data.message;
@@ -465,8 +533,95 @@
     });
   }
 
+  // Why YelG slider: arrows, dots, swipe and arrow keys; turns by itself slowly unless the visitor asked
+  // for less motion, paused it, or is pointing at / inside it.
+  function whySlider() {
+    var root = $('[data-slider]');
+    if (!root) return;
+    var slides = $$('.why-slide', root), dots = $$('[data-go]', root), track = $('.why-track', root);
+    // Razor writes data-slider even when there is nothing to turn (one page, no published slides)
+    if (slides.length < 2) return;
+    var pause = $('[data-pause]', root), rtl = doc.documentElement.dir === 'rtl';
+    var current = 0, timer = null, stopped = false, hold = false, DELAY = 8000;
+    // Phones show one slide at a time at its own height, so turning by itself would move the page: no autoplay there.
+    var wide = window.matchMedia('(min-width: 761px)');
+    function auto() { return wide.matches && !reduced(); }
+
+    function show(n, fromUser) {
+      current = (n + slides.length) % slides.length;
+      slides.forEach(function (s, i) {
+        var on = i === current;
+        s.classList.toggle('is-on', on);
+        s.setAttribute('aria-hidden', on ? 'false' : 'true');
+        s.inert = !on;
+      });
+      dots.forEach(function (d, i) { d.setAttribute('aria-current', i === current ? 'true' : 'false'); });
+      if (fromUser) restart();
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } track.setAttribute('aria-live', 'polite'); }
+    function restart() {
+      stop();
+      if (stopped || hold || !auto()) return;
+      track.setAttribute('aria-live', 'off');
+      timer = setInterval(function () { if (doc.visibilityState === 'visible') show(current + 1); }, DELAY);
+    }
+
+    $('[data-prev]', root).addEventListener('click', function () { show(current - 1, true); });
+    $('[data-next]', root).addEventListener('click', function () { show(current + 1, true); });
+    dots.forEach(function (d) { d.addEventListener('click', function () { show(+d.getAttribute('data-go'), true); }); });
+    root.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || !e.target.closest('.why-ctrl')) return;
+      var forward = (e.key === 'ArrowRight') !== rtl;
+      show(current + (forward ? 1 : -1), true);
+      e.preventDefault();
+    });
+
+    var x0 = null;
+    track.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') x0 = e.clientX; });
+    track.addEventListener('pointerup', function (e) {
+      if (x0 === null) return;
+      var dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) < 40) return;
+      show(current + ((dx < 0) !== rtl ? 1 : -1), true);
+    });
+
+    root.addEventListener('mouseenter', function () { hold = true; stop(); });
+    root.addEventListener('mouseleave', function () { hold = false; restart(); });
+    root.addEventListener('focusin', function () { hold = true; stop(); });
+    root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) { hold = false; restart(); } });
+
+    function syncPause() { if (pause) pause.hidden = !auto(); }
+    if (wide.addEventListener) wide.addEventListener('change', function () { syncPause(); restart(); });
+    syncPause();
+    if (pause) {
+      pause.addEventListener('click', function () {
+        stopped = !stopped;
+        pause.classList.toggle('is-paused', stopped);
+        pause.setAttribute('aria-label', pause.getAttribute(stopped ? 'data-label-play' : 'data-label-pause'));
+        if (stopped) stop(); else if (!hold) restart();
+      });
+    }
+    show(0);
+    restart();
+  }
+
+  // Client logos: a CSS strip; the button stops and restarts it (hover and focus pause it in CSS).
+  function logoMarquee() {
+    $$('[data-logo-marquee]').forEach(function (root) {
+      var pause = $('[data-logo-pause]', root);
+      if (!pause) return;
+      pause.addEventListener('click', function () {
+        var stopped = root.classList.toggle('is-paused');
+        pause.classList.toggle('is-paused', stopped);
+        pause.setAttribute('aria-label', pause.getAttribute(stopped ? 'data-label-play' : 'data-label-pause'));
+      });
+    });
+  }
+
   menu();
   languageSwitch();
+  whySlider();
+  logoMarquee();
   youTube();
   consultForm();
   applyForm();
