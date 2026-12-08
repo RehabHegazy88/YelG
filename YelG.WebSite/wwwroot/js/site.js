@@ -13,6 +13,43 @@
   function json(id) { var el = doc.getElementById(id); return el ? JSON.parse(el.textContent) : null; }
   function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 
+  /* A real email address and phone number, as the server's ContactRules: placeholder and throwaway addresses,
+     mistyped mail domains and made-up numbers are refused, and an Egyptian mobile must be a real one. */
+  var PLACEHOLDER_NAMES = ' test testing tester asd asdf asdasd qwe qwerty abc abcd xyz xxx fake noemail nomail none null na example sample demo email mail name user anonymous 123 1234 12345 123456 ';
+  var REFUSED_DOMAINS = ' example.com example.org example.net test.com test.test email.com mail.com domain.com' +
+    ' mailinator.com yopmail.com guerrillamail.com guerrillamail.net sharklasers.com 10minutemail.com tempmail.com temp-mail.org tempmail.net' +
+    ' trashmail.com getnada.com dispostable.com maildrop.cc fakeinbox.com throwawaymail.com mailnesia.com moakt.com emailondeck.com' +
+    ' gmial.com gmai.com gamil.com gnail.com gmail.co gmail.con gmail.cm gmal.com gmaill.com hotmial.com hotmai.com hotmail.con hotmail.co' +
+    ' yaho.com yahooo.com yahoo.con yahoo.co outlok.com outlook.con outlook.co icloud.con live.con ';
+  function validEmail(value) {
+    var email = (value || '').trim();
+    if (!email || email.length > 256 || !/^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(email)) return false;
+    var at = email.lastIndexOf('@'), local = email.slice(0, at).toLowerCase(), domain = email.slice(at + 1).toLowerCase();
+    if (local.charAt(0) === '.' || local.charAt(local.length - 1) === '.' || local.indexOf('..') >= 0) return false;
+    if (local.length > 2 && local.split(local.charAt(0)).join('') === '') return false;
+    return PLACEHOLDER_NAMES.indexOf(' ' + local + ' ') < 0 && REFUSED_DOMAINS.indexOf(' ' + domain + ' ') < 0;
+  }
+  function validPhone(value) {
+    var phone = (value || '').trim();
+    if (phone.length > 40 || !/^[+0-9][0-9\s()\-]{6,}$/.test(phone)) return false;
+    var international = phone.charAt(0) === '+', digits = phone.replace(/[^0-9]/g, '');
+    if (!international && digits.slice(0, 2) === '00') { international = true; digits = digits.slice(2); }
+    if (digits.length < 8 || digits.length > 15) return false;
+    if (/(\d)\1{6}/.test(digits)) return false;
+    for (var i = 0; i + 9 <= digits.length; i++) {
+      var w = digits.substr(i, 9);
+      if ('01234567890123456789'.indexOf(w) >= 0 || '98765432109876543210'.indexOf(w) >= 0) return false;
+    }
+    function mobile(n) { return n.length === 10 && '0125'.indexOf(n.charAt(1)) >= 0; }
+    if (international && digits.slice(0, 2) === '20') {
+      var national = digits.slice(2);
+      if (national.charAt(0) === '0') national = national.slice(1);
+      return national.charAt(0) === '1' ? mobile(national) : national.length >= 8 && national.length <= 10;
+    }
+    if (!international && digits.slice(0, 2) === '01') return mobile(digits.slice(1));
+    return true;
+  }
+
   /* Scrolls to a section and moves focus there (after the DOM update), as the prototype's goTo(). */
   function goTo(id, focusId) {
     setTimeout(function () {
@@ -109,9 +146,9 @@
     function validate(f) {
       var e = {};
       if (!f.name || f.name.trim().length < 2) e.name = messages.name;
-      if (!f.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = messages.email;
+      if (!validEmail(f.email)) e.email = messages.email;
       if (!f.company || f.company.trim().length < 2) e.company = messages.company;
-      if (f.phone && !/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.trim())) e.phone = messages.phone;
+      if (f.phone && f.phone.trim() && !validPhone(f.phone)) e.phone = messages.phone;
       if (!f.service) e.service = messages.service;
       if (!f.message || f.message.trim().length < 20) e.message = messages.message;
       return e;
@@ -410,8 +447,8 @@
     function validate() {
       var f = el.elements, e = {};
       if (f.name.value.trim().length < 2) e.name = messages.name;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim())) e.email = messages.email;
-      if (!/^[+0-9][0-9\s()\-]{6,}$/.test(f.phone.value.trim())) e.phone = messages.phone;
+      if (!validEmail(f.email.value)) e.email = messages.email;
+      if (!validPhone(f.phone.value)) e.phone = messages.phone;
       if (f.linkedIn.value.trim() && !/^https:\/\/\S+$/.test(f.linkedIn.value.trim())) e.linkedIn = messages.linkedin;
       var file = f.cv.files && f.cv.files[0];
       if (!file) e.cv = messages.cv;

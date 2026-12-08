@@ -31,7 +31,7 @@ namespace YelG.WebSite.Tests
 
             using var big = new MemoryStream(new byte[2000]);
             var (sizeErrors, _) = await ApplicationRules.ValidateAsync(
-                new ApplicationInput { Name = "Mona", Email = "mona@company.com", Phone = "+20 100 000 0000", Consent = true }, new CvUpload(big, "cv.pdf", big.Length), 1000);
+                new ApplicationInput { Name = "Mona", Email = "mona@company.com", Phone = "+20 100 667 7363", Consent = true }, new CvUpload(big, "cv.pdf", big.Length), 1000);
             Assert.Equal(new[] { "cvSize" }, sizeErrors);
         }
 
@@ -247,7 +247,7 @@ namespace YelG.WebSite.Tests
                 { new StringContent(token), "__RequestVerificationToken" },
                 { new StringContent("Mona Test"), "name" },
                 { new StringContent(email), "email" },
-                { new StringContent("+20 100 000 0000"), "phone" },
+                { new StringContent("+20 100 667 7363"), "phone" },
                 { new StringContent("true"), "consent" },
                 { new StringContent("Six years in accounting."), "message" }
             };

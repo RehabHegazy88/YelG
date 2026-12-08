@@ -86,8 +86,8 @@ namespace YelG.WebSite.Application.Careers
         {
             var errors = new List<string>();
             if (EnquiryRules.Trim(input.Name).Length is < 2 or > 150) errors.Add("name");
-            if (EnquiryRules.Trim(input.Email) is var email && (email.Length > 256 || !EmailPattern().IsMatch(email))) errors.Add("email");
-            if (EnquiryRules.Trim(input.Phone) is var phone && (phone.Length is 0 or > 40 || !PhonePattern().IsMatch(phone))) errors.Add("phone");
+            if (!ContactRules.IsEmail(EnquiryRules.Trim(input.Email))) errors.Add("email");
+            if (!ContactRules.IsPhone(EnquiryRules.Trim(input.Phone))) errors.Add("phone");
             if (EnquiryRules.Trim(input.LinkedIn) is { Length: > 0 } linkedIn
                 && (linkedIn.Length > 300 || !Uri.TryCreate(linkedIn, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps))
                 errors.Add("linkedin");
@@ -107,12 +107,6 @@ namespace YelG.WebSite.Application.Careers
             }
             return (errors, type);
         }
-
-        [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")]
-        private static partial Regex EmailPattern();
-
-        [GeneratedRegex(@"^[+0-9][0-9\s()\-]{6,}$")]
-        private static partial Regex PhonePattern();
     }
 
     /// <summary>

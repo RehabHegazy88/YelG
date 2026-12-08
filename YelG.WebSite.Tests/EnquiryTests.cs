@@ -45,6 +45,43 @@ namespace YelG.WebSite.Tests
             Assert.Equal(new[] { field }, EnquiryRules.Validate(input, Keys));
         }
 
+        [Theory]
+        [InlineData("sara@yelgadvisory.com", true)]
+        [InlineData("sara.ahmed+work@finance.co.uk", true)]
+        [InlineData("info@gmail.com", true)]
+        [InlineData("test@gmail.com", false)]           // a placeholder name
+        [InlineData("aaaa@gmail.com", false)]
+        [InlineData("sara@example.com", false)]         // a placeholder domain
+        [InlineData("sara@mailinator.com", false)]      // a throwaway inbox
+        [InlineData("sara@gmial.com", false)]           // a slip of the hand
+        [InlineData("sara@gmail.con", false)]
+        [InlineData("sara..ahmed@gmail.com", false)]
+        [InlineData("sara@-company.com", false)]
+        [InlineData("سارة@company.org", false)]
+        public void Emails_that_are_clearly_not_real_are_refused(string email, bool valid) => Assert.Equal(valid, ContactRules.IsEmail(email));
+
+        [Theory]
+        [InlineData("01006677363", true)]               // an Egyptian mobile, the local way
+        [InlineData("010 0667 7363", true)]
+        [InlineData("+20 10 0667 7363", true)]
+        [InlineData("+20 010 0667 7363", true)]
+        [InlineData("0020 12 2345 1789", true)]
+        [InlineData("+20 2 2735 1234", true)]           // a Cairo landline
+        [InlineData("+966 50 123 9876", true)]          // another country
+        [InlineData("+1 (415) 555-2671", true)]
+        [InlineData("01306677363", false)]              // 013 is not a mobile network
+        [InlineData("0100667736", false)]               // a digit short
+        [InlineData("010066773633", false)]             // a digit too many
+        [InlineData("+20 16 0667 7363", false)]
+        [InlineData("01000000000", false)]              // made up
+        [InlineData("01111111111", false)]
+        [InlineData("01012345678", false)]
+        [InlineData("+20 10 1234 5678", false)]
+        [InlineData("0000000000", false)]
+        [InlineData("1234567", false)]                  // too short
+        [InlineData("+123456789012345678", false)]      // too long
+        public void Phone_numbers_must_be_plausible(string phone, bool valid) => Assert.Equal(valid, ContactRules.IsPhone(phone));
+
         [Fact]
         public void Not_sure_is_a_valid_choice_and_the_phone_is_optional()
         {
@@ -127,7 +164,7 @@ namespace YelG.WebSite.Tests
 
         private static EnquiryInput Input(string service = "treas", string? website = null) => new()
         {
-            Name = "  سارة اختبار ", Email = "sara@company.com", Company = "شركة الاختبار", Phone = "+20 10 1234 5678", Service = service,
+            Name = "  سارة اختبار ", Email = "sara@company.com", Company = "شركة الاختبار", Phone = "+20 10 0667 7363", Service = service,
             Message = "نريد مراجعة إدارة الخزينة لدينا قبل نهاية الربع.", Consent = true, SelfCheckScore = 14, Website = website
         };
 

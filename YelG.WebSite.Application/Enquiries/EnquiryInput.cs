@@ -41,9 +41,9 @@ namespace YelG.WebSite.Application.Enquiries
         {
             var errors = new List<string>();
             if (Trim(input.Name).Length is < 2 or > 150) errors.Add("name");
-            if (Trim(input.Email) is var email && (email.Length > 256 || !EmailPattern().IsMatch(email))) errors.Add("email");
+            if (!ContactRules.IsEmail(Trim(input.Email))) errors.Add("email");
             if (Trim(input.Company).Length is < 2 or > 200) errors.Add("company");
-            if (Trim(input.Phone) is { Length: > 0 } phone && (phone.Length > 40 || !PhonePattern().IsMatch(phone))) errors.Add("phone");
+            if (Trim(input.Phone) is { Length: > 0 } phone && !ContactRules.IsPhone(phone)) errors.Add("phone");
             var service = Trim(input.Service);
             if (service != EnquiryInput.NotSure && !serviceKeys.Contains(service)) errors.Add("service");
             if (Trim(input.Message).Length is < MessageMinLength or > 5000) errors.Add("message");
@@ -51,12 +51,5 @@ namespace YelG.WebSite.Application.Enquiries
         }
 
         public static string Trim(string? value) => (value ?? "").Trim();
-
-        // the design's patterns: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/ and /^[+0-9][0-9\s()\-]{6,}$/
-        [GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")]
-        private static partial Regex EmailPattern();
-
-        [GeneratedRegex(@"^[+0-9][0-9\s()\-]{6,}$")]
-        private static partial Regex PhonePattern();
     }
 }
