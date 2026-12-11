@@ -42,12 +42,11 @@
 .heroB-pat::before{opacity:.15}
 /* below the content width the column fills the screen: the edges fade by proportion instead */
 @media (max-width:1180px){.heroB-pat{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 190px,#000 82%,transparent 100%),linear-gradient(90deg,#000 0,rgba(0,0,0,.3) 24%,rgba(0,0,0,.3) 76%,#000 100%);mask-image:linear-gradient(180deg,transparent 0,transparent 96px,#000 190px,#000 82%,transparent 100%),linear-gradient(90deg,#000 0,rgba(0,0,0,.3) 24%,rgba(0,0,0,.3) 76%,#000 100%)}}
-/* --brand-sky: the brand identity's gradient (coral and peach at the top, royal blue to cyan below), in place of the design's navy.
-   Softened and with a navy shade at the top so white text keeps a 4.5:1 contrast; on the Arabic page it is mirrored, so the light peach sits
-   behind the photo and the copy over the coral. */
-:root{--brand-sky:linear-gradient(180deg,rgba(10,31,78,.5) 0%,rgba(10,31,78,0) 34%),radial-gradient(58% 72% at 100% 0%,rgba(254,222,197,.32) 0%,rgba(254,222,197,0) 72%),radial-gradient(55% 70% at 0% 0%,rgba(223,129,100,.78) 0%,rgba(223,129,100,0) 72%),radial-gradient(60% 75% at 100% 100%,#44D2EA 0%,rgba(68,210,234,0) 72%),linear-gradient(180deg,#8A6A93 0%,#5A62AC 38%,#2C59C2 68%,#1B5CCE 100%)}
-.heroB{background:linear-gradient(rgba(10,31,78,.12),rgba(10,31,78,.12)),linear-gradient(0deg,rgba(10,31,78,.4) 0%,rgba(10,31,78,0) 45%),var(--brand-sky)}
-.rtl{--brand-sky:linear-gradient(180deg,rgba(10,31,78,.5) 0%,rgba(10,31,78,0) 34%),radial-gradient(58% 72% at 0% 0%,rgba(254,222,197,.32) 0%,rgba(254,222,197,0) 72%),radial-gradient(55% 70% at 100% 0%,rgba(223,129,100,.78) 0%,rgba(223,129,100,0) 72%),radial-gradient(60% 75% at 0% 100%,#44D2EA 0%,rgba(68,210,234,0) 72%),linear-gradient(180deg,#8A6A93 0%,#5A62AC 38%,#2C59C2 68%,#1B5CCE 100%)}
+/* --brand-sky: the brand identity's gradient, matched to the cover of the brand's colour source (fonts - colors.ai): coral and peach at
+   the top, royal blue to cyan below, with nothing laid over it. On the Arabic page it is mirrored, so the copy sits over the coral and blue. */
+:root{--brand-sky:radial-gradient(50% 60% at 100% 0%,#FEDEC5 0%,rgba(254,222,197,.9) 40%,rgba(254,222,197,0) 100%),radial-gradient(46% 65% at 100% 100%,#44D2EA 0%,rgba(68,210,234,.85) 42%,rgba(68,210,234,0) 100%),linear-gradient(90deg,rgba(152,223,221,0) 45%,rgba(152,223,221,.9) 100%),radial-gradient(45% 55% at 0% 0%,#DF8164 0%,rgba(223,129,100,0) 100%),linear-gradient(180deg,#B4879A 0%,#9D80A2 25%,#686FB3 50%,#355AC2 75%,#2150C8 100%)}
+.heroB{background:var(--brand-sky)}
+.rtl{--brand-sky:radial-gradient(50% 60% at 0% 0%,#FEDEC5 0%,rgba(254,222,197,.9) 40%,rgba(254,222,197,0) 100%),radial-gradient(46% 65% at 0% 100%,#44D2EA 0%,rgba(68,210,234,.85) 42%,rgba(68,210,234,0) 100%),linear-gradient(270deg,rgba(152,223,221,0) 45%,rgba(152,223,221,.9) 100%),radial-gradient(45% 55% at 100% 0%,#DF8164 0%,rgba(223,129,100,0) 100%),linear-gradient(180deg,#B4879A 0%,#9D80A2 25%,#686FB3 50%,#355AC2 75%,#2150C8 100%)}
 .heroB .hero-eyebrow{color:#FFFFFF}
 .heroB .hero-eyebrow-line{background:#FFD5C5}
 .heroB .hero-lead,.heroB .hero-check,.heroB .stat-caption{color:#FFFFFF}
@@ -289,7 +288,7 @@
 .faq-list{flex:1.4 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px}
 details.faq p a{color:#82D0DC}
 /* the open question: the brand gradient (as the hero), white text; a navy shade at its foot keeps the answer readable */
-details.faq[open]{background:linear-gradient(0deg,rgba(10,31,78,.55) 0%,rgba(10,31,78,0) 45%),var(--brand-sky)}
+details.faq[open]{background:var(--brand-sky)}
 details.faq[open] p{color:#FFFFFF}
 details.faq[open] p a{color:#E6FAFD}
 
@@ -584,10 +583,6 @@ a.ctab{display:inline-flex;align-items:center;text-decoration:none}
 .way-dark,.why.why-on span,.purpose-p,.detail-cat,.detail-scope-title,.team-head .lead,.team-stat{color:#FFFFFF}
 .consult-direct-label,.eyebrow.on-dark,.foot a.foot-book,.way-dark li::marker{color:#E6FAFD}
 .on-dark .h2 em,.heroB h1 em,.consult-panel .h2 em,.detail .h2 em{color:#BFF3FA}
-/* the footer ends the page: a navy shade at its foot keeps the bright cyan corner off the small print */
-.foot-sec{background:linear-gradient(0deg,rgba(10,31,78,.62) 0%,rgba(10,31,78,.2) 45%,rgba(10,31,78,0) 70%),var(--brand-sky)}
-/* cards: their last lines sit on the bright cyan corner, so they get a lighter shade at the foot too */
-.founder,.detail,.way-dark,.why.why-on,.consult-panel,.portal{background:linear-gradient(0deg,rgba(10,31,78,.55) 0%,rgba(10,31,78,0) 45%),var(--brand-sky)}
 /* the highlighted pillar is a short, wide strip: the full gradient squeezes into bands there, so it gets one
    smooth sweep along its length instead (brand plum to royal blue), dark enough for white text end to end */
 .why.why-on{background:linear-gradient(90deg,#7C5F97 0%,#4E60B2 34%,#2C59C2 68%,#2470CE 100%)}
@@ -597,10 +592,26 @@ a.ctab{display:inline-flex;align-items:center;text-decoration:none}
 
 /* Hover: the service cards fill with the brand gradient (not navy), their text turns white and the icon becomes
    a white disc with the gradient drawn in it. Small hovers (buttons, arrows) keep the design's navy. */
-.svc::before{background:linear-gradient(0deg,rgba(10,31,78,.55) 0%,rgba(10,31,78,0) 45%),var(--brand-sky)}
+.svc::before{background:var(--brand-sky)}
 .svc:hover p,.svc:focus-within p{color:#FFFFFF}
 .svc:hover .cat,.svc:focus-within .cat{color:#FFFFFF}
 .svc:hover .tlink,.svc:focus-within .tlink{color:#E6FAFD}
 .svc:hover .ico,.svc:focus-within .ico{background:#FFFFFF;color:#2F5EC6;box-shadow:0 10px 24px -10px rgba(10,31,78,.6)}
 .svc:hover .ico::after,.svc:focus-within .ico::after{background:linear-gradient(135deg,#DF8164 0%,#2F5EC6 55%,#1E9FC0 100%)}
 .why-arrow:hover{background:var(--brand-sky);border-color:transparent}
+/* Text on the gradient. With nothing laid over it, the gradient's peach and cyan side is too light for white text.
+   Surfaces that carry text across their width show its coral-to-blue half (the same gradient at twice the width,
+   anchored on the side the text starts). The hero keeps the whole gradient on wide screens: there only the figures
+   and the language link sit on the light side, and they turn navy. */
+.team-sec,.purpose,.founder,.detail,.consult-panel,.portal,.foot-sec,.way-dark,details.faq[open],.svc::before,.why-arrow:hover{background-size:200% 100%;background-position:0 0;background-repeat:no-repeat}
+.rtl .team-sec,.rtl .purpose,.rtl .founder,.rtl .detail,.rtl .consult-panel,.rtl .portal,.rtl .foot-sec,.rtl .way-dark,.rtl details.faq[open],.rtl .svc::before,.rtl .why-arrow:hover{background-position:100% 0}
+@media (max-width:1180px){
+  .heroB{background-size:200% 100%;background-position:0 0;background-repeat:no-repeat}
+  .rtl .heroB{background-position:100% 0}
+}
+@media (min-width:1181px){
+  .heroB .stat,.heroB .stat-num,.heroB .stat-caption,.heroB .stat-chips-caption,.heroB .hd-lang,.heroB .mnav a{color:#0A1F4E}
+  .heroB .hd-lang:hover,.heroB .mnav a:hover{color:#2F5EC6}
+  .heroB .stat{border-bottom-color:rgba(10,31,78,.2)}
+  .heroB .stat-chip{background:rgba(255,255,255,.6);color:#0A1F4E}
+}
