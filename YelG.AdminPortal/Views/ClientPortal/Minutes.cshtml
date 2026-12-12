@@ -1,0 +1,13 @@
+@model MeetingMinutes
+@{
+    ViewData["Title"] = $"محضر اجتماع رقم {Model.Meeting.Number}";
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap no-print">
+    <h2 class="page-title">محضر الاجتماع رقم @Model.Meeting.Number</h2>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-ghost" asp-action="Index">رجوع</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">طباعة / حفظ PDF</button>
+    </div>
+</div>
+
+<partial name="_MinutesSheet" model="Model" />

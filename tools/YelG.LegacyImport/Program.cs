@@ -162,6 +162,7 @@ foreach (var e in legacy.Evaluations)
     var evaluation = new Evaluation
     {
         Company = company,
+        Round = FirstRound(company),
         ReviewerId = reviewer.Id,
         QuestionBankVersionId = version.Id,
         AssignedById = assignerId,
@@ -183,11 +184,24 @@ foreach (var e in legacy.Evaluations)
     evaluations[(company, e.OwnerKey)] = (e with { Answers = answers }, evaluation, reviewer);
 }
 
+// Everything the old system holds is the company's first evaluation round.
+EvaluationRound FirstRound(Company company)
+{
+    if (company.Rounds.FirstOrDefault() is { } existing) return existing;
+    var round = new EvaluationRound
+    {
+        Company = company, Number = 1, Title = EvaluationRound.FirstTitle, OpenedAt = new DateTimeOffset(company.AddedDate, TimeSpan.Zero),
+        AddedDate = company.AddedDate, LastModifiedDate = company.AddedDate, AddedBy_PersonID = admin.Id
+    };
+    company.Rounds.Add(round);
+    return round;
+}
+
 // The new system gives the admin an evaluation of every company.
 foreach (var company in companies.Values.Where(c => !evaluations.ContainsKey((c, "admin"))))
     evaluations[(company, "admin")] = (null, new Evaluation
     {
-        Company = company, ReviewerId = admin.Id, QuestionBankVersionId = version.Id,
+        Company = company, Round = FirstRound(company), ReviewerId = admin.Id, QuestionBankVersionId = version.Id,
         AddedDate = company.AddedDate, LastModifiedDate = company.AddedDate, AddedBy_PersonID = admin.Id
     }, admin);
 

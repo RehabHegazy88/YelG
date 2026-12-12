@@ -27,6 +27,7 @@ namespace YelG.BLL.Services.Exports
         private readonly IScopeRepository _scope;
         private readonly IActivityLogRepository _log;
         private readonly IUserRepository _users;
+        private readonly YelG.BLL.Services.Attendance.IAttendanceService _attendance;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUser _currentUser;
         private readonly TimeProvider _clock;
@@ -37,6 +38,7 @@ namespace YelG.BLL.Services.Exports
             IScopeRepository scope,
             IActivityLogRepository log,
             IUserRepository users,
+            YelG.BLL.Services.Attendance.IAttendanceService attendance,
             IUnitOfWork unitOfWork,
             ICurrentUser currentUser,
             TimeProvider clock)
@@ -46,6 +48,7 @@ namespace YelG.BLL.Services.Exports
             _scope = scope;
             _log = log;
             _users = users;
+            _attendance = attendance;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _clock = clock;
@@ -121,7 +124,7 @@ namespace YelG.BLL.Services.Exports
                     new("الإجابة", Wrap: true), new("الدرجة (0 – 1)", "0.00"), new("حرج"), new("مخالفة حرجة")
                 }, answers);
 
-            return await FinishAsync(book, "YELG-Evaluation-Results", $"تصدير نتائج {evaluations.Count} تقييم", ct);
+            return await FinishAsync(book, "YelG-Evaluation-Results", $"تصدير نتائج {evaluations.Count} تقييم", ct);
         }
 
         public async Task<ExportFile> ExportScopeAsync(long? evaluationId, CancellationToken ct = default)
@@ -152,7 +155,7 @@ namespace YelG.BLL.Services.Exports
             foreach (var e in evaluations)
             {
                 var (_, model) = await models.GetAsync(e.QuestionBankVersionId, ct);
-                var states = (await _scope.GetScopeItemsAsync(e.Id, ct))
+                var states = (await _scope.GetScopeItemsAsync(e.RoundId, ct))
                     .ToDictionary(s => (s.TaskTemplateId, s.IsOptionalService), ScopeItemState.From);
                 var scope = ScopeEngine.Generate(model, e.Answers.ToAnswerSet(), templates, rules, states);
                 var company = e.Company.Name;
@@ -223,7 +226,7 @@ namespace YelG.BLL.Services.Exports
                 .AddSheet("أساس التسعير", new Column[] { new("البند"), new("القيمة", "#,##0.##"), new("ملاحظة", Wrap: true) },
                     PricingRows(pricing));
 
-            var name = evaluations.Count == 1 ? "YELG-Scope-of-Work-" + evaluations[0].Id : "YELG-Scope-of-Work";
+            var name = evaluations.Count == 1 ? "YelG-Scope-of-Work-" + evaluations[0].Id : "YelG-Scope-of-Work";
             var details = evaluations.Count == 1
                 ? $"تصدير نطاق العمل: {evaluations[0].Company.Name}"
                 : $"تصدير نطاق العمل لعدد {evaluations.Count} تقييم";
@@ -273,7 +276,7 @@ namespace YelG.BLL.Services.Exports
                     questions.SelectMany(q => q.ScoreBands.OrderBy(b => b.SortOrder)
                         .Select(b => new object?[] { q.Code, b.MinValue, b.MaxValue, b.Score })));
 
-            return await FinishAsync(book, $"YELG-Question-Bank-v{version.VersionNo}",
+            return await FinishAsync(book, $"YelG-Question-Bank-v{version.VersionNo}",
                 $"تصدير بنك الأسئلة v{version.VersionNo}", ct);
         }
 
@@ -320,7 +323,7 @@ namespace YelG.BLL.Services.Exports
                 .AddSheet("المعدلات", new Column[] { new("البند"), new("القيمة", "#,##0.##"), new("ملاحظة", Wrap: true) },
                     PricingRows(pricing));
 
-            return await FinishAsync(book, "YELG-Task-Library",
+            return await FinishAsync(book, "YelG-Task-Library",
                 $"تصدير مكتبة المهام: {templates.Count} مهمة و{rules.Count} قاعدة", ct);
         }
 
@@ -343,7 +346,35 @@ namespace YelG.BLL.Services.Exports
             var details = total > rows.Count
                 ? $"تصدير سجل النشاط: أحدث {rows.Count} من {total} عملية"
                 : $"تصدير سجل النشاط: {rows.Count} عملية";
-            return await FinishAsync(book, "YELG-Activity-Log", details, ct);
+            return await FinishAsync(book, "YelG-Activity-Log", details, ct);
+        }
+
+        public async Task<ExportFile> ExportAttendanceAsync(AttendanceFilter filter, CancellationToken ct = default)
+        {
+            var report = await _attendance.GetReportAsync(filter, ct);   // Admins only
+
+            using var book = new WorkbookBuilder()
+                .AddSheet("ملخص الموظفين", new Column[]
+                {
+                    new("الموظف"), new("أيام الحضور"), new("ساعات العمل", Hours), new("المأموريات"), new("فترات غير مكتملة")
+                }, report.Summary.Select(s => new object?[]
+                {
+                    s.UserName, s.Days, Math.Round(s.Worked.TotalHours, 2), s.Assignments, s.Incomplete
+                }))
+                .AddSheet("سجل الحضور", new Column[]
+                {
+                    new("اليوم", DateFormat), new("الموظف"), new("جهة العمل"), new("الحضور", DateTimeFormat), new("الانصراف", DateTimeFormat),
+                    new("الساعات", Hours), new("الحالة"), new("موقع الحضور"), new("موقع الانصراف"), new("ملاحظة", Wrap: true),
+                    new("سبب التصحيح", Wrap: true)
+                }, report.Records.OrderBy(r => r.CheckInAt).Select(r => new object?[]
+                {
+                    r.WorkDay, r.UserName, r.PlaceLabel, Labels.ToCairo(r.CheckInAt), Cairo(r.CheckOutAt),
+                    r.Duration is { } d ? Math.Round(d.TotalHours, 2) : null, Labels.Of(r.State),
+                    Labels.MapLink(r.CheckInLocation), Labels.MapLink(r.CheckOutLocation), r.Note, r.CorrectionReason
+                }));
+
+            return await FinishAsync(book, "YelG-Attendance",
+                $"تصدير الحضور من {report.From:yyyy-MM-dd} إلى {report.To:yyyy-MM-dd}: {report.Records.Count} فترة", ct);
         }
 
         private async Task<List<Evaluation>> VisibleEvaluationsAsync(CancellationToken ct)

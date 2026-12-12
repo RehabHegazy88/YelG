@@ -65,11 +65,11 @@ namespace YelG.DAL.Access.Maps.Main
                 b.ToTable("ScopeItems");
 
                 b.Property(x => x.EvidenceNote).HasMaxLength(2000);
-                b.HasIndex(x => new { x.EvaluationId, x.TaskTemplateId, x.IsOptionalService }).IsUnique();
+                b.HasIndex(x => new { x.RoundId, x.TaskTemplateId, x.IsOptionalService }).IsUnique();
 
-                b.HasOne(x => x.Evaluation)
+                b.HasOne(x => x.Round)
                     .WithMany(x => x.ScopeItems)
-                    .HasForeignKey(x => x.EvaluationId)
+                    .HasForeignKey(x => x.RoundId)
                     .OnDelete(DeleteBehavior.Cascade);
 
                 b.HasOne(x => x.TaskTemplate)

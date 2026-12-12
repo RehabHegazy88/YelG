@@ -1,7 +1,7 @@
 @model EvaluationListItem
 <div class="card-y">
     <h3>@Model.CompanyName</h3>
-    <div class="sub">@Model.ActivityName <span class="@StatusCss.Of(Model.Status)">@Labels.Of(Model.Status)</span></div>
+    <div class="sub">@Model.ActivityName <span class="chip">@Model.RoundTitle</span> <span class="@StatusCss.Of(Model.Status)">@Labels.Of(Model.Status)</span></div>
     <div class="row-y"><span>أجيب عنها</span><b>@Model.Answered / @Model.VisibleCount</b></div>
     <div class="row-y"><span>درجة الثقة المحتسبة</span><b>@(Model.Answered > 0 ? Labels.Percent(Model.Confidence) : "—")</b></div>
     <div class="row-y"><span>بنود حرجة تحتاج مراجعة</span><b class="@(Model.BreachCount > 0 ? "text-warning" : "")">@Model.BreachCount</b></div>

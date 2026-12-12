@@ -33,7 +33,7 @@ namespace YelG.BLL.Common
         {
             TaskOwner.Client => "العميل",
             TaskOwner.Shared => "مشترك",
-            _ => "فريق YELG"
+            _ => "فريق YelG"
         };
 
         public static string Of(TaskPriority priority) => priority switch
@@ -106,7 +106,68 @@ namespace YelG.BLL.Common
 
         public static string Of(ConditionOperator op) => op == ConditionOperator.NotEquals ? "لا يساوي" : "يساوي";
 
-        public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YELG" : "افتراض مبدئي";
+        public static string Of(BasisStatus status) => status == BasisStatus.Approved ? "معتمدة من YelG" : "افتراض مبدئي";
+
+        public static string Of(CompanyStatus status) => status switch
+        {
+            CompanyStatus.CurrentClient => "عميل حالي",
+            CompanyStatus.Rejected => "مرفوضة",
+            _ => "تحت التقييم"
+        };
+
+        public static string Of(CompanyDocumentKind kind) => kind switch
+        {
+            CompanyDocumentKind.CommercialRegister => "السجل التجاري",
+            CompanyDocumentKind.TaxCard => "البطاقة الضريبية",
+            CompanyDocumentKind.ArticlesOfAssociation => "عقد التأسيس",
+            CompanyDocumentKind.FinancialStatements => "قوائم مالية",
+            CompanyDocumentKind.Contract => "عقد",
+            _ => "أخرى"
+        };
+
+        public static string Of(CompanyIssueStatus status) => status switch
+        {
+            CompanyIssueStatus.InProgress => "جارٍ العمل عليها",
+            CompanyIssueStatus.Resolved => "تم حلها",
+            _ => "مفتوحة"
+        };
+
+        public static string Of(MeetingSide side) => side == MeetingSide.Yelg ? "فريق YelG" : "الشركة";
+
+        public static string Of(WorkPlaceKind place) => place switch
+        {
+            WorkPlaceKind.ClientCompany => "مأمورية عند عميل",
+            WorkPlaceKind.OtherDestination => "مأمورية في جهة أخرى",
+            WorkPlaceKind.Home => "عمل من المنزل",
+            _ => "المكتب"
+        };
+
+        public static string Of(AttendanceState state) => state switch
+        {
+            AttendanceState.Open => "حاضر الآن",
+            AttendanceState.Incomplete => "غير مكتمل",
+            _ => "انصرف"
+        };
+
+        /// <summary>The Cairo time of day ("09:05").</summary>
+        public static string Time(DateTimeOffset value) => ToCairo(value).ToString("HH:mm");
+
+        /// <summary>Hours and minutes ("7:35"); "—" for a period that has not ended.</summary>
+        public static string Duration(TimeSpan? value) =>
+            value is { } v ? $"{(int)v.TotalHours}:{v.Minutes:00}" : "—";
+
+        /// <summary>A link that opens the position on a map; null without a position.</summary>
+        public static string? MapLink(YelG.Model.Attendance.GeoPoint? point) => point is { } p
+            ? FormattableString.Invariant($"https://www.google.com/maps?q={p.Latitude:0.######},{p.Longitude:0.######}")
+            : null;
+
+        /// <summary>"1.4 م.ب", "320 ك.ب".</summary>
+        public static string FileSize(long bytes) => bytes >= 1024 * 1024
+            ? (bytes / (1024d * 1024d)).ToString("0.#") + " م.ب"
+            : Math.Max(1, bytes / 1024).ToString() + " ك.ب";
+
+        /// <summary>A Cairo calendar date without the time ("2026-11-21").</summary>
+        public static string Day(DateTimeOffset value) => ToCairo(value).ToString("yyyy-MM-dd");
 
         public static string Percent(double? value) => value is null ? "—" : value.Value.ToString("0.0") + "%";
 

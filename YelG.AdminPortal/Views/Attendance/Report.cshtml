@@ -1,0 +1,104 @@
+@model AttendanceReport
+@{
+    ViewData["Title"] = "تقرير الحضور";
+    var route = new Dictionary<string, string>
+    {
+        ["From"] = Model.From.ToString("yyyy-MM-dd"),
+        ["To"] = Model.To.ToString("yyyy-MM-dd")
+    };
+    if (Model.UserId is { } userId) route["UserId"] = userId.ToString();
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">تقرير الحضور</h2>
+        <p class="lead-text">أيام الحضور وساعات العمل والمأموريات لكل موظف في الفترة المختارة، ثم كل فترة بالتفصيل. ساعات العمل تُحسب من الفترات المكتملة فقط.</p>
+    </div>
+    @if (Model.Records.Count > 0)
+    {
+        <a class="btn btn-ghost" asp-controller="Export" asp-action="Attendance" asp-all-route-data="route" title="نفس الفترة والموظف">تصدير Excel</a>
+    }
+</div>
+
+<form class="panel mb-3" method="get" asp-action="Report">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold" for="from">من</label>
+            <input class="form-control num" type="date" id="from" name="From" value="@Model.From.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-semibold" for="to">إلى</label>
+            <input class="form-control num" type="date" id="to" name="To" value="@Model.To.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold" for="user">الموظف</label>
+            <select class="form-select" id="user" name="UserId">
+                <option value="">الكل</option>
+                @foreach (var u in Model.Users)
+                {
+                    <option value="@u.Id" selected="@(u.Id == Model.UserId)">@u.DisplayName</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-fill">عرض</button>
+            <a class="btn btn-ghost text-nowrap" asp-action="Report" title="الشهر الحالي لكل الموظفين">الشهر الحالي</a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Records.Count == 0)
+{
+    <div class="empty">لا يوجد حضور مسجل في هذه الفترة.</div>
+}
+else
+{
+    <h3 class="h6 mt-4 mb-2">ملخص الموظفين</h3>
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead><tr><th>الموظف</th><th>أيام الحضور</th><th>ساعات العمل</th><th>المأموريات</th><th>فترات غير مكتملة</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.Summary)
+                {
+                    <tr>
+                        <td class="fw-semibold">
+                            <a class="text-decoration-none" asp-action="Report" asp-route-From="@route["From"]" asp-route-To="@route["To"]" asp-route-UserId="@row.UserId">@row.UserName</a>
+                        </td>
+                        <td class="num">@row.Days</td>
+                        <td class="num">@Labels.Duration(row.Worked)</td>
+                        <td class="num">@row.Assignments</td>
+                        <td class="num">@if (row.Incomplete > 0){<span class="status back">@row.Incomplete</span>}else{<span class="text-secondary">0</span>}</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+        <h3 class="h6 mb-0">الفترات <span class="num text-secondary fw-normal">@Model.Records.Count</span></h3>
+        <span class="small text-secondary">الأوقات بتوقيت القاهرة</span>
+    </div>
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead><tr><th>اليوم</th><th>الموظف</th><th>جهة العمل</th><th>الحضور</th><th>الانصراف</th><th>الساعات</th><th>الحالة</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var record in Model.Records)
+                {
+                    <tr>
+                        <td class="num text-nowrap">@record.WorkDay.ToString("yyyy-MM-dd")</td>
+                        <td class="text-nowrap">@record.UserName</td>
+                        <td style="min-width:200px">
+                            @record.PlaceLabel
+                            @if (record.Note.Length > 0)
+                            {
+                                <div class="small text-secondary">@record.Note</div>
+                            }
+                        </td>
+                        <partial name="_Period" model="record" />
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<partial name="_CorrectModal" />

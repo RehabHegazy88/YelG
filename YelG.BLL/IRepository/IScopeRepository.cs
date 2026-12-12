@@ -8,10 +8,11 @@ namespace YelG.BLL.IRepository
 
         Task<List<AnswerRule>> GetRulesAsync(CancellationToken ct = default);
 
-        Task<List<ScopeItem>> GetScopeItemsAsync(long evaluationId, CancellationToken ct = default);
+        /// <summary>What was set on the tasks of a company's scope in one evaluation round.</summary>
+        Task<List<ScopeItem>> GetScopeItemsAsync(long roundId, CancellationToken ct = default);
 
-        /// <summary>Tracked row for one task of an evaluation, or null when nobody has set it yet.</summary>
-        Task<ScopeItem?> GetItemForUpdateAsync(long evaluationId, long templateId, bool isOptionalService, CancellationToken ct = default);
+        /// <summary>Tracked row for one task of a round's scope, or null when nobody has set it yet.</summary>
+        Task<ScopeItem?> GetItemForUpdateAsync(long roundId, long templateId, bool isOptionalService, CancellationToken ct = default);
 
         Task<TaskTemplate?> GetTemplateAsync(long templateId, CancellationToken ct = default);
 

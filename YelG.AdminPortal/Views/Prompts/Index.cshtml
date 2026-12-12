@@ -1,0 +1,122 @@
+@model PromptsViewModel
+@{
+    ViewData["Title"] = "الذكاء الاصطناعي";
+    var s = Model.Settings;
+    string RunCss(PromptRunStatus x) => x switch { PromptRunStatus.Succeeded => "status ok", PromptRunStatus.Refused => "status wait", _ => "status back" };
+    string RunLabel(PromptRunStatus x) => x switch { PromptRunStatus.Succeeded => "تم", PromptRunStatus.Refused => "لم يُجب", _ => "فشل" };
+    string KindLabel(PromptOutputKind k) => k == PromptOutputKind.ScopeTasks ? "يقترح مهامًا لنطاق العمل" : "يكتب تحليلًا نصيًا";
+    string ModelName(string? id) => string.IsNullOrEmpty(id) ? "النموذج الافتراضي" : YelG.BLL.Services.Ai.AiModels.NameOf(id);
+    var groups = Model.Templates.GroupBy(t => t.DatasetTitle).ToList();
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">الذكاء الاصطناعي</h2>
+        <p class="lead-text">أنشئي prompt واربطيه ببيانات (التقييم أو ملف الشركة)؛ يظهر بعدها في شاشة تلك البيانات ويعمل على السجل المفتوح. النظام يرسل بيانات السجل بعد تعليماتك تلقائيًا.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-ghost" asp-action="Settings">الإعدادات (المفتاح والنموذج)</a>
+        <a class="btn btn-primary" asp-action="New">prompt جديد</a>
+    </div>
+</div>
+
+@if (!s.HasKey)
+{
+    <div class="notice warn align-items-center flex-wrap">
+        <b>الخدمة غير مفعّلة</b>
+        <span class="flex-grow-1">لم يُضف مفتاح الخدمة (API key) بعد. يمكنك تجهيز الـprompts الآن؛ تعمل فور إضافة المفتاح.</span>
+        <a class="btn btn-primary btn-sm" asp-action="Settings">إضافة المفتاح</a>
+    </div>
+}
+else
+{
+    <div class="notice align-items-center flex-wrap">
+        <b>الخدمة مفعّلة</b>
+        <span class="flex-grow-1">النموذج الافتراضي: <b>@ModelName(s.Model)</b> · المفتاح: <span dir="ltr">@(s.KeyFromConfig ? "من إعدادات الخادم" : s.KeyHint)</span></span>
+    </div>
+}
+
+@foreach (var group in groups)
+{
+    <h3 class="h6 mt-4 mb-2">تعمل على: @group.Key <span class="chip">@group.Count()</span></h3>
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead><tr><th>الـprompt</th><th>الناتج</th><th>النموذج</th><th>الحالة</th><th>آخر تعديل</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var t in group)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@t.Title @if (t.IsBuiltIn){<span class="chip">أساسي</span>}</div>
+                            @if (t.Description.Length > 0){<div class="small text-secondary">@t.Description</div>}
+                        </td>
+                        <td>@KindLabel(t.OutputKind)</td>
+                        <td>@ModelName(t.Model)</td>
+                        <td>
+                            <span class="status @(t.IsActive ? "ok" : "back")">@(t.IsActive ? "مفعّل" : "موقوف")</span>
+                            @if (t.IsChanged){<span class="status wait">معدَّل</span>}
+                        </td>
+                        <td class="num text-nowrap">@Labels.Date(t.UpdatedAt)</td>
+                        <td class="text-nowrap text-end">
+                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@t.Key">تعديل</a>
+                            @if (!t.IsBuiltIn)
+                            {
+                                <form class="d-inline" asp-action="Delete" asp-route-id="@t.Key" method="post" data-confirm="حذف «@t.Title»؟ ما كتبه سابقًا يبقى محفوظًا.">
+                                    <button type="submit" class="btn btn-danger-soft btn-sm">حذف</button>
+                                </form>
+                            }
+                            else if (t.IsChanged)
+                            {
+                                <form class="d-inline" asp-action="Reset" asp-route-id="@t.Key" method="post" data-confirm="إعادة النص الأصلي؟ يُفقد التعديل الحالي.">
+                                    <button type="submit" class="btn btn-ghost btn-sm">النص الأصلي</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h3 class="h5 mt-5 mb-2">آخر الطلبات</h3>
+<p class="small text-secondary">كل طلب للنموذج يُسجَّل هنا: من طلبه، وعلى ماذا، وكم استهلك. لا تُحفظ البيانات المرسلة نفسها.</p>
+@if (Model.Runs.Count == 0)
+{
+    <div class="empty">لا توجد طلبات بعد.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead><tr><th>الوقت</th><th>الـprompt</th><th>على</th><th>المستخدم</th><th>النتيجة</th><th>النموذج</th><th>tokens دخول / خروج</th><th>المدة</th></tr></thead>
+            <tbody>
+                @foreach (var r in Model.Runs)
+                {
+                    <tr>
+                        <td class="num text-nowrap">@Labels.Date(r.StartedAt)</td>
+                        <td>@r.TemplateTitle</td>
+                        <td>
+                            @if (r.EntityType == YelG.BLL.Services.Ai.EvaluationDataset.DatasetKey)
+                            {
+                                <a asp-controller="Scope" asp-action="Index" asp-route-id="@r.EntityId">تقييم #@r.EntityId</a>
+                            }
+                            else if (r.EntityType == YelG.BLL.Services.Ai.CompanyDataset.DatasetKey)
+                            {
+                                <a asp-controller="CompanyFile" asp-action="Index" asp-route-id="@r.EntityId" asp-route-tab="@CompanyFileTabs.Ai">ملف شركة #@r.EntityId</a>
+                            }
+                            else
+                            {
+                                <span>@r.EntityType #@r.EntityId</span>
+                            }
+                        </td>
+                        <td>@r.UserName</td>
+                        <td><span class="@RunCss(r.Status)" title="@r.Error">@RunLabel(r.Status)</span></td>
+                        <td class="num" dir="ltr">@(r.Model.Length > 0 ? r.Model : "—")</td>
+                        <td class="num">@r.InputTokens.ToString("#,0") / @r.OutputTokens.ToString("#,0")</td>
+                        <td class="num">@((r.DurationMs / 1000d).ToString("0.0")) ث</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

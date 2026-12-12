@@ -15,12 +15,41 @@ namespace YelG.DAL.Access.Maps.Main
                 b.HasQueryFilter(x => !x.Deleted);   // soft delete, see SoftDelete
 
                 b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+                b.Property(x => x.LegalForm).HasMaxLength(80).IsRequired();
+                b.Property(x => x.CommercialRegistrationNo).HasMaxLength(40).IsRequired();
+                b.Property(x => x.TaxRegistrationNo).HasMaxLength(40).IsRequired();
+                b.Property(x => x.Address).HasMaxLength(300).IsRequired();
+                b.Property(x => x.Website).HasMaxLength(200).IsRequired();
+                b.Property(x => x.ContactName).HasMaxLength(120).IsRequired();
+                b.Property(x => x.ContactPhone).HasMaxLength(40).IsRequired();
+                b.Property(x => x.ContactEmail).HasMaxLength(200).IsRequired();
+                b.Property(x => x.Overview).HasMaxLength(2000).IsRequired();
+                b.Property(x => x.StatusNote).HasMaxLength(500).IsRequired();
+                b.HasIndex(x => new { x.Status, x.IsArchived });
                 b.HasIndex(x => new { x.Name, x.ActivityId }).IsUnique().HasFilter(SoftDelete.ActiveRowsFilter);
 
                 b.HasOne(x => x.Activity)
                     .WithMany()
                     .HasForeignKey(x => x.ActivityId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+        }
+    }
+
+    public class EvaluationRoundMap : IMap
+    {
+        public void Visit(ModelBuilder builder)
+        {
+            builder.Entity<EvaluationRound>(b =>
+            {
+                b.ToTable("EvaluationRounds");
+                b.HasQueryFilter(x => !x.Company.Deleted);   // follows its company's soft delete
+                b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+                b.HasIndex(x => new { x.CompanyId, x.Number }).IsUnique();
+                b.HasOne(x => x.Company)
+                    .WithMany(x => x.Rounds)
+                    .HasForeignKey(x => x.CompanyId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
@@ -37,8 +66,13 @@ namespace YelG.DAL.Access.Maps.Main
                 b.Property(x => x.Note).HasMaxLength(5000);
                 b.Property(x => x.RowVersion).IsRowVersion();
 
-                // One independent evaluation per reviewer per company.
-                b.HasIndex(x => new { x.CompanyId, x.ReviewerId }).IsUnique().HasFilter(SoftDelete.ActiveRowsFilter);
+                // One independent evaluation per reviewer in each round of a company.
+                b.HasIndex(x => new { x.RoundId, x.ReviewerId }).IsUnique().HasFilter(SoftDelete.ActiveRowsFilter);
+                b.HasIndex(x => new { x.CompanyId, x.ReviewerId });
+                b.HasOne(x => x.Round)
+                    .WithMany(x => x.Evaluations)
+                    .HasForeignKey(x => x.RoundId)
+                    .OnDelete(DeleteBehavior.Restrict);   // the company already cascades to its evaluations
                 b.HasIndex(x => x.Status);
 
                 b.HasOne(x => x.Company)

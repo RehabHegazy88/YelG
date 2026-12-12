@@ -1,4 +1,4 @@
-﻿// YELG Lens — shared helpers for every page.
+﻿// YelG Lens — shared helpers for every page.
 (function () {
     'use strict';
 
@@ -59,8 +59,13 @@
     // Confirmation for destructive form posts: <form data-confirm="...">.
     document.addEventListener('submit', e => {
         const message = e.target.dataset.confirm;
-        if (message && !window.confirm(message)) e.preventDefault();
+        if (message && !window.confirm(message)) { e.preventDefault(); return; }
+        // Slow posts (<form data-busy="...">, e.g. a call to the AI module): one click only, with a waiting label.
+        if (e.target.dataset.busy) setBusy(e.target.querySelector('button[type=submit]'), true, e.target.dataset.busy);
     });
 
     window.yelg = { api, toast, setBusy };
 })();
+
+// On a phone the menu is a row that scrolls sideways: bring the current page's link into view.
+document.querySelector('.side-link.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });

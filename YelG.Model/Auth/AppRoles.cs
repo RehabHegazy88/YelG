@@ -6,7 +6,15 @@ namespace YelG.Model.Auth
         public const string Admin = "Admin";
         public const string User = "User";
 
-        public static RoleType TypeOf(string roleName) => roleName == Admin ? RoleType.Admin : RoleType.Auditor;
+        /// <summary>A person from a client company: the client portal only, never the staff screens.</summary>
+        public const string Client = "Client";
+
+        public static RoleType TypeOf(string roleName) => roleName switch
+        {
+            Admin => RoleType.Admin,
+            Client => RoleType.Viewer,
+            _ => RoleType.Auditor
+        };
     }
 
     /// <summary>Accounts the system creates itself; they never sign in.</summary>

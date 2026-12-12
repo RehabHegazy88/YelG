@@ -1,4 +1,4 @@
-// YELG Lens — evaluation screen.
+// YelG Lens — evaluation screen.
 // The server owns the rules: every change asks /Evaluations/Preview for the visible questions and the
 // score, so branching and scoring live only in the C# engine.
 (function () {

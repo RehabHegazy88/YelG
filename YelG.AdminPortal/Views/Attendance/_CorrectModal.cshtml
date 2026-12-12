@@ -1,0 +1,50 @@
+@* An Admin sets a period's times by hand. Opened by any [data-correct] button (see _Period). *@
+<div class="modal fade" id="correctAttendance" tabindex="-1" aria-labelledby="correctAttendanceTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" method="post" id="correctAttendanceForm" autocomplete="off">
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <div class="modal-header">
+                <h3 class="modal-title h5" id="correctAttendanceTitle">تصحيح سجل حضور</h3>
+                <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3"><b id="correctName"></b> — <span id="correctPlace"></span></p>
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label fw-semibold" for="correctIn">وقت الحضور</label>
+                        <input type="datetime-local" class="form-control num" id="correctIn" name="CheckIn" required />
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label fw-semibold" for="correctOut">وقت الانصراف</label>
+                        <input type="datetime-local" class="form-control num" id="correctOut" name="CheckOut" />
+                        <div class="form-text">اتركيه فارغًا إن لم ينصرف بعد.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="correctReason">سبب التصحيح</label>
+                    <input class="form-control" id="correctReason" name="Reason" maxlength="300" minlength="3" required placeholder="مثل: نسي تسجيل الانصراف" />
+                </div>
+                <div class="notice mb-0"><b>ما الذي يحدث</b><span>الأوقات بتوقيت القاهرة. يُحفظ السبب مع السجل ويظهر في سجل النشاط، وموقع الحضور المسجَّل لا يتغير.</span></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                <button type="submit" class="btn btn-primary">حفظ التصحيح</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const modal = new bootstrap.Modal('#correctAttendance');
+        const form = document.getElementById('correctAttendanceForm');
+        document.querySelectorAll('[data-correct]').forEach(button => button.addEventListener('click', () => {
+            form.action = '/Attendance/Correct/' + encodeURIComponent(button.dataset.id);
+            document.getElementById('correctName').textContent = button.dataset.name;
+            document.getElementById('correctPlace').textContent = button.dataset.place;
+            document.getElementById('correctIn').value = button.dataset.in;
+            document.getElementById('correctOut').value = button.dataset.out;
+            document.getElementById('correctReason').value = '';
+            modal.show();
+        }));
+    });
+</script>

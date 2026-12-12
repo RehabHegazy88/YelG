@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using YelG.AdminPortal.Infrastructure;
 using YelG.AdminPortal.Models;
+using YelG.BLL.Common;
 using YelG.BLL.Services.Companies;
 using YelG.BLL.Services.QuestionBank;
 using YelG.BLL.Services.Users;
@@ -23,12 +24,15 @@ namespace YelG.AdminPortal.Controllers
             _questionBank = questionBank;
         }
 
-        [Authorize(Roles = AppRoles.Admin)]
-        public async Task<IActionResult> Index(CancellationToken ct)
+        /// <summary>
+        /// The companies list: searched, by stage (or the archive), ordered and paged. Admins see every company
+        /// and manage it; other users see the companies they evaluate.
+        /// </summary>
+        public async Task<IActionResult> Index(string? q, string? tab, long? activity, string? sort, int page = 1, CancellationToken ct = default)
         {
             return View(new CompaniesViewModel(
-                await _companies.ListAsync(ct),
-                (await _users.ListAsync(ct)).Where(u => u.IsActive).ToList(),
+                await _companies.SearchAsync(new CompanyFilter(q, tab, activity, sort, page), ct),
+                User.IsAdmin() ? (await _users.ListAsync(ct)).Where(u => u.IsActive).ToList() : Array.Empty<UserListItem>(),
                 await _questionBank.GetActivitiesAsync(ct)));
         }
 
@@ -42,11 +46,40 @@ namespace YelG.AdminPortal.Controllers
                 ? $"تمت إضافة الشركة وإسنادها إلى {result.AddedUserIds.Count} مقيم."
                 : "تمت إضافة الشركة إلى تقييماتك.";
             if (result.Skipped.Count > 0) message += $" تم تخطي {result.Skipped.Count} حساب غير متاح.";
-            TempData[Alerts.Success] = message;
 
-            return User.IsAdmin()
-                ? RedirectToAction(nameof(Index))
-                : RedirectToAction(nameof(EvaluationsController.Index), "Evaluations");
+            // Straight to the new company's file, to fill in its details.
+            TempData[Alerts.Success] = message + " أكملي بيانات الشركة هنا.";
+            return RedirectToAction("Index", "CompanyFile", new { id = result.CompanyId });
+        }
+
+        /// <summary>Admin: opens a new evaluation of the company (a re-evaluation) for the chosen reviewers.</summary>
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPost]
+        public async Task<IActionResult> StartRound(long id, StartRoundForm form, CancellationToken ct)
+        {
+            var result = await _companies.StartRoundAsync(id, new StartRoundRequest(form.Title, form.ReviewerIds), ct);
+            var message = $"فُتح تقييم جديد للشركة وأُسند إلى {result.AddedUserIds.Count} مقيم. التقييمات السابقة باقية للمقارنة.";
+            if (result.Skipped.Count > 0) message += $" تم تخطي {result.Skipped.Count} حساب غير متاح.";
+            TempData[Alerts.Success] = message;
+            return RedirectToAction("Index", "CompanyFile", new { id, tab = CompanyFileTabs.Evaluations });
+        }
+
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPost]
+        public async Task<IActionResult> Status(long id, YelG.Model.Enums.CompanyStatus status, string? note, CancellationToken ct)
+        {
+            await _companies.SetStatusAsync(id, status, note, ct);
+            TempData[Alerts.Success] = $"مرحلة الشركة الآن: {Labels.Of(status)}.";
+            return RedirectToAction("Index", "CompanyFile", new { id });
+        }
+
+        [Authorize(Roles = AppRoles.Admin)]
+        [HttpPost]
+        public async Task<IActionResult> Archive(long id, bool archived, CancellationToken ct)
+        {
+            await _companies.SetArchivedAsync(id, archived, ct);
+            TempData[Alerts.Success] = archived ? "أُرشفت الشركة. تجدينها في تبويب «الأرشيف»." : "أُعيدت الشركة من الأرشيف.";
+            return RedirectToAction("Index", "CompanyFile", new { id });
         }
 
         [Authorize(Roles = AppRoles.Admin)]

@@ -4,7 +4,7 @@ using YelG.Model.Enums;
 
 namespace YelG.Model.Scope
 {
-    /// <summary>A task in the YELG task library (TASK_TEMPLATES).</summary>
+    /// <summary>A task in the YelG task library (TASK_TEMPLATES).</summary>
     public class TaskTemplate : MainBaseEntity<User>
     {
         /// <summary>Business code, e.g. "XL-C05".</summary>

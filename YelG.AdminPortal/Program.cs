@@ -23,6 +23,7 @@ builder.Services
     {
         options.Filters.Add(new AuthorizeFilter());                       // every page needs a signed-in user
         options.Filters.Add(new MustChangePasswordFilter());              // temporary passwords are replaced first
+        options.Filters.Add(new ClientAreaFilter());                      // client accounts stay inside the client portal
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()); // every POST, forms and AJAX
         options.Filters.Add<BusinessExceptionFilter>();
     })
@@ -39,6 +40,17 @@ var connectionString = builder.Configuration.GetConnectionString("YelgDb")
 builder.Services.AddYelgData(connectionString);
 builder.Services.AddYelgBusiness();
 builder.Services.AddYelgEncryption(builder.Configuration["Encryption:Key"]);
+
+// The companies' documents (a private folder) and the mail server that sends meeting minutes.
+builder.Services.AddSingleton(builder.Configuration.GetSection("CompanyFiles").Get<CompanyFilesOptions>() ?? new CompanyFilesOptions());
+builder.Services.AddSingleton<YelG.BLL.Services.Companies.ICompanyFileStore, FolderCompanyFileStore>();
+builder.Services.AddSingleton(builder.Configuration.GetSection("Smtp").Get<SmtpOptions>() ?? new SmtpOptions());
+builder.Services.AddSingleton<YelG.BLL.Services.Companies.IMinutesMailer, SmtpMinutesMailer>();
+
+// The AI module's provider (Claude). The key and model are set on the AI settings screen (the key is stored
+// encrypted); an optional "Ai:ApiKey" / "Ai:Model" in the configuration is used only until something is saved there.
+builder.Services.AddSingleton(builder.Configuration.GetSection("Ai").Get<YelG.BLL.Services.Ai.AiConfigDefaults>() ?? new YelG.BLL.Services.Ai.AiConfigDefaults());
+builder.Services.AddSingleton<YelG.BLL.Services.Ai.IAiClient, AnthropicAiClient>();
 
 // Failed sign-ins per user name and per IP (see LoginThrottle); limits can be tuned in "LoginThrottle".
 builder.Services.AddSingleton(builder.Configuration.GetSection("LoginThrottle").Get<LoginThrottleOptions>() ?? new LoginThrottleOptions());

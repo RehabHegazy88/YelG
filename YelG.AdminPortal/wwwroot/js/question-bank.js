@@ -1,4 +1,4 @@
-// YELG Lens — question bank editor (draft versions only). Every change is saved to the server,
+// YelG Lens — question bank editor (draft versions only). Every change is saved to the server,
 // which validates it (codes, options, branching loops, bands) and the page reloads.
 (function () {
     'use strict';

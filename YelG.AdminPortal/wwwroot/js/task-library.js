@@ -1,4 +1,4 @@
-// YELG Lens — task library and answer effects. The server validates every save; the page reloads after it.
+// YelG Lens — task library and answer effects. The server validates every save; the page reloads after it.
 (function () {
     'use strict';
 

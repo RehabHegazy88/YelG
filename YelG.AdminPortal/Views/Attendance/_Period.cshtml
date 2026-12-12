@@ -1,0 +1,33 @@
+@model AttendanceItem
+@* The cells of one period that the day board and the report share: times, positions and the correct button. *@
+@{
+    var inLink = Labels.MapLink(Model.CheckInLocation);
+    var outLink = Labels.MapLink(Model.CheckOutLocation);
+}
+<td class="num text-nowrap">
+    @Labels.Time(Model.CheckInAt)
+    @if (inLink is not null)
+    {
+        <a class="att-map" href="@inLink" target="_blank" rel="noopener" title="موقع الحضور — دقة @Math.Round(Model.CheckInLocation!.Value.AccuracyMeters ?? 0) متر">الخريطة</a>
+    }
+</td>
+<td class="num text-nowrap">
+    @(Model.CheckOutAt is { } o ? Labels.Time(o) : "—")
+    @if (outLink is not null)
+    {
+        <a class="att-map" href="@outLink" target="_blank" rel="noopener" title="موقع الانصراف — دقة @Math.Round(Model.CheckOutLocation!.Value.AccuracyMeters ?? 0) متر">الخريطة</a>
+    }
+</td>
+<td class="num">@Labels.Duration(Model.Duration)</td>
+<td>
+    <span class="@StatusCss.Of(Model.State)">@Labels.Of(Model.State)</span>
+    @if (Model.IsCorrected)
+    {
+        <span class="status" title="@Model.CorrectionReason">مُصحَّح</span>
+    }
+</td>
+<td class="text-end">
+    <button type="button" class="btn btn-ghost btn-sm" data-correct data-id="@Model.Id" data-name="@Model.UserName" data-place="@Model.PlaceLabel"
+            data-in="@Labels.ToCairo(Model.CheckInAt).ToString("yyyy-MM-ddTHH:mm")"
+            data-out="@(Model.CheckOutAt is { } end ? Labels.ToCairo(end).ToString("yyyy-MM-ddTHH:mm") : "")">تصحيح</button>
+</td>

@@ -1,0 +1,196 @@
+@using System.Globalization
+@model CompanyFilePageViewModel
+@{
+    // The company's evaluation rounds: how the result moved between them, then each round with its reviewers.
+    var f = Model.File;
+    var cmp = Model.Comparison!;
+    var rounds = cmp.Rounds;
+    var scored = rounds.Where(r => r.Confidence is not null).ToList();
+    var inv = CultureInfo.InvariantCulture;
+    string Pct(double? v) => v is null ? "—" : v.Value.ToString("0.0") + "%";
+
+    // chart geometry: time runs right to left, like the page
+    const double W = 640, H = 200, PadX = 56, Top = 24, Bottom = 44;
+    double X(int i) => scored.Count == 1 ? W / 2 : W - PadX - i * (W - 2 * PadX) / (scored.Count - 1);
+    double Y(double v) => Top + (100 - v) / 100 * (H - Top - Bottom);
+    var points = string.Join(" ", scored.Select((r, i) => $"{X(i).ToString("0.#", inv)},{Y(r.Confidence!.Value).ToString("0.#", inv)}"));
+    // Razor reserves the SVG label tag for itself, so labels are written as encoded strings.
+    const string Tag = "te" + "xt";
+    string SvgText(double x, double y, string css, string content, string? anchor)
+    {
+        var attributes = "x='" + x.ToString("0.#", inv) + "' y='" + y.ToString("0.#", inv) + "' class='" + css + "'";
+        if (anchor is not null) attributes += " text-anchor='" + anchor + "'";
+        return "<" + Tag + " " + attributes + ">" + System.Net.WebUtility.HtmlEncode(content) + "<" + "/" + Tag + ">";
+    }
+    var change = scored.Count >= 2 ? scored[^1].Confidence!.Value - scored[^2].Confidence!.Value : (double?)null;
+}
+<div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+    <p class="small text-secondary mb-0" style="max-width:70ch">كل مرة تُقيَّم فيها الشركة هي «تقييم» مستقل: الأول عند إضافتها، ثم كل إعادة تقييم. تبقى التقييمات السابقة كما هي لتُقارَن النتائج عبر الوقت.</p>
+    <div class="d-flex gap-2 flex-wrap">
+        <a class="btn btn-ghost" asp-controller="Scope" asp-action="Company" asp-route-id="@f.Id">نطاق عمل الشركة</a>
+        @if (User.IsAdmin())
+        {
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#roundModal">تقييم جديد للشركة</button>
+        }
+    </div>
+</div>
+
+@if (rounds.Count == 0)
+{
+    <div class="empty">لا توجد تقييمات لهذه الشركة بعد.</div>
+}
+
+@if (scored.Count >= 2)
+{
+    <section class="panel mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <h3 class="h5 mb-1">تطوّر درجة الثقة</h3>
+            @if (change is { } delta)
+            {
+                <span class="trend @(delta > 0.05 ? "up" : delta < -0.05 ? "down" : "")">
+                    @(delta > 0.05 ? "▲" : delta < -0.05 ? "▼" : "＝") <b class="num">@Math.Abs(delta).ToString("0.0")</b> نقطة عن «@scored[^2].Title»
+                </span>
+            }
+        </div>
+        <div class="trend-chart">
+            <svg viewBox="0 0 @W.ToString(inv) @H.ToString(inv)" role="img" aria-label="درجة الثقة في كل تقييم: @string.Join("، ", scored.Select(r => $"{r.Title} {Pct(r.Confidence)}"))">
+                @foreach (var level in new[] { 0, 50, 100 })
+                {
+                    <line x1="@PadX.ToString(inv)" x2="@((W - PadX).ToString(inv))" y1="@Y(level).ToString("0.#", inv)" y2="@Y(level).ToString("0.#", inv)" class="grid" />
+                    @Html.Raw(SvgText(PadX - 12, Y(level) + 4, "axis", level + "%", "middle"))
+                }
+                <polyline points="@points" class="line" />
+                @for (var i = 0; i < scored.Count; i++)
+                {
+                    var r = scored[i];
+                    <circle cx="@X(i).ToString("0.#", inv)" cy="@Y(r.Confidence!.Value).ToString("0.#", inv)" r="6" class="dot @(r.IsFinal ? "" : "open")" />
+                    @Html.Raw(SvgText(X(i), Y(r.Confidence.Value) - 12, "value", Pct(r.Confidence), "middle"))
+                    @Html.Raw(SvgText(X(i), H - 18, "label", r.Title, "middle"))
+                }
+            </svg>
+        </div>
+        @if (scored.Any(r => !r.IsFinal))
+        {
+            <p class="small text-secondary mb-0">الدائرة المفرغة: نتيجة مبدئية لم يُعتمد أي تقييم فيها بعد؛ تُحسب من التقييمات المستوفاة حتى الآن.</p>
+        }
+    </section>
+
+    @if (cmp.Categories.Count > 0)
+    {
+        <section class="panel mb-4">
+            <h3 class="h5 mb-3">المقارنة حسب الفئة</h3>
+            <div class="table-wrap">
+                <table class="table-y">
+                    <thead>
+                        <tr>
+                            <th>الفئة</th>
+                            @foreach (var r in rounds) { <th>@r.Title</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var category in cmp.Categories)
+                        {
+                            <tr>
+                                <td><span class="code">@category.Code</span> @category.Title</td>
+                                @for (var i = 0; i < rounds.Count; i++)
+                                {
+                                    var value = category.Confidence[i];
+                                    var before = Enumerable.Range(0, i).Reverse().Select(j => category.Confidence[j]).FirstOrDefault(v => v is not null);
+                                    var diff = value is not null && before is not null ? value.Value - before.Value : (double?)null;
+                                    <td class="num">
+                                        @Pct(value)
+                                        @if (diff is { } d && Math.Abs(d) > 0.05)
+                                        {
+                                            <span class="delta @(d > 0 ? "up" : "down")">@(d > 0 ? "▲" : "▼") @Math.Abs(d).ToString("0.0")</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td>درجة الثقة الإجمالية</td>
+                            @foreach (var r in rounds) { <td class="num">@Pct(r.Confidence)</td> }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@foreach (var r in rounds.Reverse())
+{
+    <section class="panel round mb-3">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
+            <div>
+                <h3 class="h5 mb-1">@r.Title</h3>
+                <span class="small text-secondary">تقييم رقم <span class="num">@r.Number</span> · فُتح <span class="num">@Labels.Day(r.OpenedAt)</span></span>
+            </div>
+            <div class="round-result">
+                @if (r.Confidence is not null)
+                {
+                    <b class="num">@Pct(r.Confidence)</b>
+                    <span>@(r.Grade is { } g ? Labels.Of(g) : "") · @(r.IsFinal ? "معتمدة" : "مبدئية")</span>
+                }
+                else
+                {
+                    <span>لم يُستوفَ بعد</span>
+                }
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table-y">
+                <thead><tr><th>المقيم</th><th>الحالة</th><th>درجة الثقة</th><th>التقدير</th><th>الحكم المهني</th><th>الاستيفاء</th><th>أُسند</th><th>أُرسل</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var e in r.Evaluations)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                @if (User.IsAdmin()) { <a class="text-decoration-none" asp-controller="Users" asp-action="Details" asp-route-id="@e.ReviewerId">@e.ReviewerName</a> } else { @e.ReviewerName }
+                            </td>
+                            <td><span class="@StatusCss.Of(e.Status)">@Labels.Of(e.Status)</span></td>
+                            <td class="num">@(e.Answered > 0 ? Labels.Percent(e.Confidence) : "—")</td>
+                            <td>@(e.Answered > 0 ? Labels.Of(e.Grade) : "—")</td>
+                            <td>@(e.ProfessionalJudgment is { } j ? Labels.Of(j) : "—")</td>
+                            <td class="num">@e.Answered/@e.VisibleCount</td>
+                            <td class="num text-nowrap">@(e.AssignedAt is { } at ? Labels.Day(at) : "—")</td>
+                            <td class="num text-nowrap">@(e.SubmittedAt is { } sent ? Labels.Day(sent) : "—")</td>
+                            <td class="text-nowrap text-end">
+                                <a class="btn btn-ghost btn-sm" asp-controller="Evaluations" asp-action="Details" asp-route-id="@e.Id">التقييم</a>
+                                <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id" title="ما تستدعيه إجابات هذا التقييم وحده">نطاقه</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (User.IsAdmin())
+{
+    <div class="modal fade" id="roundModal" tabindex="-1" aria-labelledby="roundTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <form class="modal-content" asp-controller="Companies" asp-action="StartRound" asp-route-id="@f.Id" method="post">
+                <div class="modal-header">
+                    <h3 class="modal-title h5" id="roundTitle">تقييم جديد لـ @f.Name</h3>
+                    <button type="button" class="btn-close ms-0 me-auto" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="roundName">اسم التقييم</label>
+                        <input class="form-control" id="roundName" name="Title" maxlength="150" placeholder="يُسمّى «إعادة تقييم — الشهر والسنة» إن تُرك فارغًا" />
+                        <div class="form-text">مثل: المراجعة نصف السنوية، أو تقييم بعد تغيير الإدارة المالية.</div>
+                    </div>
+                    <label class="form-label fw-semibold">المقيمون</label>
+                    <partial name="~/Views/Companies/_ReviewerPicker.cshtml" model="Model.Staff ?? Array.Empty<UserListItem>()" />
+                    <div class="notice mb-0 mt-3"><b>ما الذي يحدث</b><span>يحصل كل مقيم على تقييم فارغ جديد على النسخة المنشورة من بنك الأسئلة. التقييمات السابقة لا تتغير، وتظهر المقارنة بينها هنا.</span></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">فتح التقييم</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

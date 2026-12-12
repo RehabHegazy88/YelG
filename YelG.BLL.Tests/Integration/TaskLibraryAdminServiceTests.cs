@@ -107,7 +107,7 @@ namespace YelG.BLL.Tests.Integration
             var evaluationId = await EvaluationWithAsync(new() { ["C01"] = new[] { "نعم" } });
             await using (var reviewer = _db.AsReviewer()) await reviewer.Evaluations.SubmitAsync(evaluationId, null);
             var testTemplateId = await admin.Context.TaskTemplates.Where(t => t.Code == "T-TEST").Select(t => t.Id).SingleAsync();
-            await admin.Scope.UpdateItemAsync(evaluationId, new UpdateScopeItemRequest(testTemplateId, false, ScopeItemStatus.Planned, TaskOwner.YelgTeam, null, null, false));
+            await admin.Scope.UpdateItemAsync(await admin.CompanyOfAsync(evaluationId), new UpdateScopeItemRequest(testTemplateId, false, ScopeItemStatus.Planned, TaskOwner.YelgTeam, null, null, false));
 
             await using var again = _db.AsAdmin();
             var error = await Assert.ThrowsAsync<BusinessRuleException>(() => again.TaskLibrary.DeleteTemplateAsync(testTemplateId));

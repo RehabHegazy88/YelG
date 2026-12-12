@@ -15,6 +15,10 @@ namespace YelG.Model.Evaluations
         public long CompanyId { get; set; }
         public Company Company { get; set; } = null!;
 
+        /// <summary>The evaluation round this belongs to: the company's first evaluation, or a later re-evaluation.</summary>
+        public long RoundId { get; set; }
+        public EvaluationRound Round { get; set; } = null!;
+
         public long ReviewerId { get; set; }
         public User Reviewer { get; set; } = null!;
 
@@ -34,7 +38,6 @@ namespace YelG.Model.Evaluations
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
         public ICollection<Answer> Answers { get; set; } = new List<Answer>();
-        public ICollection<ScopeItem> ScopeItems { get; set; } = new List<ScopeItem>();
 
         /// <summary>The reviewer can edit only while the evaluation is with them.</summary>
         public bool CanReviewerEdit => Status is EvaluationStatus.Draft or EvaluationStatus.Returned;

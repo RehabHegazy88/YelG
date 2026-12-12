@@ -14,12 +14,15 @@
     <a class="btn btn-ghost btn-sm" asp-action="@(User.IsAdmin() && e.ReviewerId != User.UserId() ? "All" : "Index")">رجوع</a>
     <h2>@e.CompanyName</h2>
     <span class="activity">@e.ActivityName</span>
+    <span class="chip">@e.RoundTitle</span>
     @if (e.ReviewerId != User.UserId())
     {
         <span class="chip">المقيم: @e.ReviewerName</span>
     }
     <span class="@StatusCss.Of(e.Status) ms-auto" id="statusBadge">@Labels.Of(e.Status)</span>
-    <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id">نطاق العمل</a>
+    <a class="btn btn-ghost btn-sm" asp-controller="CompanyFile" asp-action="Index" asp-route-id="@e.CompanyId">ملف الشركة</a>
+    <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Index" asp-route-id="@e.Id" title="ما تستدعيه إجابات هذا التقييم وحده">نطاق هذا التقييم</a>
+    <a class="btn btn-ghost btn-sm" asp-controller="Scope" asp-action="Company" asp-route-id="@e.CompanyId">نطاق عمل الشركة</a>
 </div>
 
 @if (p.LockMessage is not null)

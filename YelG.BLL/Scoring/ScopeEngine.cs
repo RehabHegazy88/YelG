@@ -10,13 +10,14 @@ namespace YelG.BLL.Scoring
         TaskOwner Owner,
         DateOnly? DueDate,
         string? EvidenceNote,
-        bool OptionalIncluded)
+        bool OptionalIncluded,
+        bool Excluded = false)
     {
         public static ScopeItemState DefaultFor(TaskTemplate template) =>
             new(ScopeItemStatus.Planned, template.DefaultOwner, null, null, false);
 
         public static ScopeItemState From(ScopeItem item) =>
-            new(item.Status, item.Owner, item.DueDate, item.EvidenceNote, item.OptionalIncluded);
+            new(item.Status, item.Owner, item.DueDate, item.EvidenceNote, item.OptionalIncluded, item.IsExcluded);
     }
 
     public sealed class ScopeTask
@@ -40,6 +41,25 @@ namespace YelG.BLL.Scoring
     public sealed record ScopeOptionalService(AnswerRule Rule, TaskTemplate Template, ScopeItemState State, string Source);
 
     public sealed record ScopeRuleHit(AnswerRule Rule, string Source);
+
+    /// <summary>Why something is in a merged scope, and whose evaluations said so.</summary>
+    public sealed record MergedSource(string Text, IReadOnlyList<long> ReviewerIds);
+
+    /// <param name="Task">The widest version of the task among the evaluations (most hours a year), at the highest priority any of them gave it.</param>
+    public sealed record MergedTask(ScopeTask Task, IReadOnlyList<MergedSource> Sources, IReadOnlyList<long> ReviewerIds);
+
+    public sealed record MergedRecommendation(ScopeRecommendation Recommendation, IReadOnlyList<long> ReviewerIds);
+
+    public sealed record MergedOptionalService(ScopeOptionalService Service, IReadOnlyList<long> ReviewerIds);
+
+    /// <summary>One scope of work out of several evaluations of the same company.</summary>
+    public sealed record MergedScope(
+        IReadOnlyList<MergedTask> Tasks,
+        IReadOnlyList<MergedRecommendation> Recommendations,
+        IReadOnlyList<MergedOptionalService> OptionalServices)
+    {
+        public static readonly MergedScope Empty = new(Array.Empty<MergedTask>(), Array.Empty<MergedRecommendation>(), Array.Empty<MergedOptionalService>());
+    }
 
     public sealed class ScopeResult
     {
@@ -138,6 +158,57 @@ namespace YelG.BLL.Scoring
                 OptionalServices = optionalServices,
                 ScoreEffects = scoreEffects
             };
+        }
+
+        /// <summary>
+        /// The cautious union of the scopes of several evaluations: a task that any evaluation calls for is in,
+        /// in its widest version, and each reason keeps the reviewers whose answers gave it.
+        /// </summary>
+        public static MergedScope Merge(IReadOnlyList<(long ReviewerId, ScopeResult Scope)> scopes)
+        {
+            var tasks = scopes
+                .SelectMany(s => s.Scope.Tasks.Select(t => (s.ReviewerId, Task: t)))
+                .GroupBy(x => x.Task.Template.Id)
+                .Select(group =>
+                {
+                    var widest = group.OrderByDescending(x => x.Task.AnnualHours).ThenByDescending(x => x.Task.Hours).First().Task;
+                    var sources = group
+                        .SelectMany(x => x.Task.Sources.Select(text => (x.ReviewerId, Text: text)))
+                        .GroupBy(x => x.Text, StringComparer.Ordinal)
+                        .Select(g => new MergedSource(g.Key, g.Select(x => x.ReviewerId).Distinct().ToList()))
+                        .ToList();
+                    var task = new ScopeTask
+                    {
+                        Template = widest.Template,
+                        Priority = group.Max(x => x.Task.Priority),
+                        Sources = sources.Select(s => s.Text).ToList(),
+                        RoleDelta = widest.RoleDelta,
+                        RoleHours = widest.RoleHours,
+                        Hours = widest.Hours,
+                        VolumeFactor = widest.VolumeFactor,
+                        VolumeLabel = widest.VolumeLabel,
+                        AnnualMultiplier = widest.AnnualMultiplier,
+                        AnnualRoleHours = widest.AnnualRoleHours,
+                        AnnualHours = widest.AnnualHours,
+                        State = widest.State
+                    };
+                    return new MergedTask(task, sources, group.Select(x => x.ReviewerId).Distinct().ToList());
+                })
+                .ToList();
+
+            var recommendations = scopes
+                .SelectMany(s => s.Scope.Recommendations.Select(r => (s.ReviewerId, Item: r)))
+                .GroupBy(x => (x.Item.RuleCode, x.Item.Text))
+                .Select(g => new MergedRecommendation(g.First().Item, g.Select(x => x.ReviewerId).Distinct().ToList()))
+                .ToList();
+
+            var optional = scopes
+                .SelectMany(s => s.Scope.OptionalServices.Select(o => (s.ReviewerId, Item: o)))
+                .GroupBy(x => x.Item.Rule.Id)
+                .Select(g => new MergedOptionalService(g.First().Item, g.Select(x => x.ReviewerId).Distinct().ToList()))
+                .ToList();
+
+            return new MergedScope(tasks, recommendations, optional);
         }
 
         /// <summary>Answers of active questions that are currently visible under the branching rules.</summary>

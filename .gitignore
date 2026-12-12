@@ -492,6 +492,8 @@ $RECYCLE.BIN/
 
 # Website media uploads (kept on the server, outside the deployed files)
 YelG.WebSite/App_Data/
+# YELG Lens: the companies' documents (private, never in git)
+YelG.AdminPortal/App_Data/
 
 # Server-only settings (secrets)
 YelG.WebSite/appsettings.Production.json

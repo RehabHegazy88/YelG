@@ -1,0 +1,77 @@
+@model UserAssignmentsViewModel
+@{
+    var u = Model.Data;
+    ViewData["Title"] = Model.IsMine ? "تكليفاتي" : "تكليفات " + u.DisplayName;
+    var open = u.Items.Where(i => i.Status is EvaluationStatus.Draft or EvaluationStatus.Returned).ToList();
+    var waiting = u.Items.Count(i => i.Status == EvaluationStatus.Submitted);
+    var approved = u.Items.Count(i => i.Status == EvaluationStatus.Approved);
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">@(Model.IsMine ? "تكليفاتي" : u.DisplayName)
+            @if (!u.IsActive) { <span class="status back align-middle">موقوف</span> }
+        </h2>
+        <p class="lead-text mb-3">
+            @if (Model.IsMine)
+            {
+                <text>كل تقييم أُسند إليك: متى، وأين وصل، وما كانت نتيجته.</text>
+            }
+            else
+            {
+                <text><span class="num" dir="ltr">@u.UserName</span> — @(u.IsAdmin ? "Admin" : "مستخدم"). كل تقييم أُسند إليه: متى، وهل أنهاه، وما كانت نتيجته.</text>
+            }
+        </p>
+    </div>
+    @if (User.IsAdmin())
+    {
+        <a class="btn btn-ghost" asp-action="Index">كل المستخدمين</a>
+    }
+</div>
+
+<div class="metrics">
+    <div class="metric"><div class="l">@(Model.IsMine ? "أُسند إليّ" : "أُسند إليه")</div><div class="v">@u.Items.Count</div></div>
+    <div class="metric"><div class="l">@(Model.IsMine ? "لم أُنهِه بعد" : "لم يُنهِه بعد")</div><div class="v @(open.Count > 0 ? "warn" : "")">@open.Count</div></div>
+    <div class="metric"><div class="l">@(Model.IsMine ? "أرسلته وينتظر الاعتماد" : "أرسله وينتظر الاعتماد")</div><div class="v">@waiting</div></div>
+    <div class="metric"><div class="l">معتمد</div><div class="v">@approved</div></div>
+</div>
+
+@if (u.Items.Count == 0)
+{
+    <div class="empty">@(Model.IsMine ? "لم يُسند إليك أي تقييم بعد." : "لم يُسند إليه أي تقييم بعد.") تُسند التقييمات من ملف الشركة أو عند إضافتها.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table-y">
+            <thead>
+                <tr><th>الشركة</th><th>التقييم</th><th>أُسند</th><th>أسنده</th><th>الحالة</th><th>أُرسل</th><th>اعتُمد / أُعيد</th><th>النتيجة</th><th>الاستيفاء</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var i in u.Items)
+                {
+                    <tr>
+                        <td class="fw-semibold"><a class="text-decoration-none" asp-controller="CompanyFile" asp-action="Index" asp-route-id="@i.CompanyId" asp-route-tab="@CompanyFileTabs.Evaluations">@i.CompanyName</a></td>
+                        <td>@i.RoundTitle</td>
+                        <td class="num text-nowrap">@(i.AssignedAt is { } at ? Labels.Day(at) : "—")</td>
+                        <td>@(i.AssignedByName ?? "نفسه")</td>
+                        <td><span class="@StatusCss.Of(i.Status)">@Labels.Of(i.Status)</span></td>
+                        <td class="num text-nowrap">@(i.SubmittedAt is { } sent ? Labels.Day(sent) : "—")</td>
+                        <td class="num text-nowrap">@(i.ReviewedAt is { } reviewed ? Labels.Day(reviewed) : "—")</td>
+                        <td class="num text-nowrap">
+                            @if (i.Confidence is { } confidence)
+                            {
+                                <b>@Labels.Percent(confidence)</b> <span class="small text-secondary">@(i.Grade is { } g ? Labels.Of(g) : "")</span>
+                            }
+                            else
+                            {
+                                <span class="text-secondary">—</span>
+                            }
+                        </td>
+                        <td class="num">@i.Answered/@i.VisibleCount</td>
+                        <td class="text-end"><a class="btn btn-ghost btn-sm" asp-controller="Evaluations" asp-action="Details" asp-route-id="@i.EvaluationId">فتح</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

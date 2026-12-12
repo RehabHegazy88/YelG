@@ -38,6 +38,7 @@ namespace YelG.BLL.Services.Users
             var users = await _users.ListWithRolesAsync(ct);
 
             return users
+                .Where(x => x.User.CompanyId is null)   // client accounts are managed from their company's file
                 .Where(x => _currentUser.IsAdmin || x.User.IsActive)
                 .Select(x => new UserListItem(
                     x.User.Id, x.User.UserName ?? string.Empty, x.User.DisplayName,
@@ -74,6 +75,8 @@ namespace YelG.BLL.Services.Users
             var adminId = _currentUser.RequireAdmin();
             var user = await _userManager.FindByIdAsync(userId.ToString())
                 ?? throw new NotFoundException("المستخدم المطلوب غير موجود.");
+            if (user.CompanyId is not null)
+                throw new BusinessRuleException("هذا حساب عميل؛ يُدار من ملف شركته (تبويب «مستخدمو العميل»).");
             if (user.Id == adminId && (!request.IsActive || !request.IsAdmin))
                 throw new BusinessRuleException("لا يمكن إيقاف حسابك الحالي أو إزالة صلاحية Admin منه.");
 
@@ -104,6 +107,27 @@ namespace YelG.BLL.Services.Users
             if (accessChanged) Check(await _userManager.UpdateSecurityStampAsync(user));
 
             _log.Add("USER_UPDATE", $"تعديل مستخدم: {user.UserName}؛ الدور: {(request.IsAdmin ? "Admin" : "مستخدم")}؛ نشط: {(request.IsActive ? "نعم" : "لا")}");
+            await _unitOfWork.SaveChangesAsync(ct);
+        }
+
+        public async Task ResetPasswordAsync(long userId, string? newPassword, CancellationToken ct = default)
+        {
+            var adminId = _currentUser.RequireAdmin();
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new NotFoundException("المستخدم المطلوب غير موجود.");
+            if (user.CompanyId is not null)
+                throw new BusinessRuleException("هذا حساب عميل؛ كلمة مروره تُعاد من ملف شركته (تبويب «مستخدمو العميل»).");
+            if (user.Id == adminId)
+                throw new BusinessRuleException("لتغيير كلمة مرورك أنتِ استخدمي «تغيير كلمة المرور» أسفل القائمة.");
+            if (string.IsNullOrEmpty(newPassword)) throw new BusinessRuleException("أدخلي كلمة المرور المؤقتة الجديدة.");
+
+            user.MustChangePassword = true;   // a password the admin set is temporary
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            Check(await _userManager.ResetPasswordAsync(user, token, newPassword));   // also changes the security stamp: open sessions end
+            await _userManager.SetLockoutEndDateAsync(user, null);
+            await _userManager.ResetAccessFailedCountAsync(user);
+
+            _log.Add("PASSWORD_RESET", $"إعادة تعيين كلمة مرور المستخدم: {user.UserName}");
             await _unitOfWork.SaveChangesAsync(ct);
         }
 

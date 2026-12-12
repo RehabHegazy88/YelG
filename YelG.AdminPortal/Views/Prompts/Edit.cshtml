@@ -1,0 +1,114 @@
+@model PromptEditViewModel
+@{
+    var t = Model.Template;
+    var isNew = t is null;
+    var builtIn = t?.IsBuiltIn == true;
+    ViewData["Title"] = isNew ? "prompt جديد" : "تعديل prompt";
+    var dataset = t?.Dataset ?? Model.Datasets[0].Key;
+    var kind = t?.OutputKind ?? PromptOutputKind.Text;
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">@(isNew ? "prompt جديد" : t!.Title)</h2>
+        <p class="lead-text mb-3">اختاري البيانات التي يعمل عليها، ثم اكتبي دور النموذج والمطلوب منه. بيانات السجل تُضاف بعد تعليماتك تلقائيًا عند التشغيل.</p>
+    </div>
+    <a class="btn btn-ghost" asp-action="Index">رجوع</a>
+</div>
+
+<form class="panel" asp-action="Save" asp-route-id="@t?.Key" method="post">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="Title">اسم الـprompt</label>
+            <input class="form-control" id="Title" name="Title" maxlength="150" value="@t?.Title" required placeholder="مثل: ملخص مخاطر العميل" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="Description">وصف قصير</label>
+            <input class="form-control" id="Description" name="Description" maxlength="500" value="@t?.Description" placeholder="يظهر تحت الاسم في شاشة البيانات" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="Dataset">يعمل على بيانات</label>
+            <select class="form-select" id="Dataset" name="Dataset" disabled="@builtIn">
+                @foreach (var d in Model.Datasets)
+                {
+                    <option value="@d.Key" selected="@(d.Key == dataset)" data-description="@d.Description" data-tasks="@(d.SupportsScopeTasks ? "1" : "0")">@d.Title</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="OutputKind">الناتج</label>
+            <select class="form-select" id="OutputKind" name="OutputKind" disabled="@builtIn">
+                <option value="Text" selected="@(kind == PromptOutputKind.Text)">تحليل نصي يُحفظ مع السجل</option>
+                <option value="ScopeTasks" selected="@(kind == PromptOutputKind.ScopeTasks)">مهام مقترحة لنطاق العمل</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label fw-semibold" for="Model">النموذج</label>
+            <select class="form-select" id="Model" name="Model">
+                <option value="">الافتراضي (من الإعدادات)</option>
+                @foreach (var m in Model.Models)
+                {
+                    <option value="@m.Id" selected="@(m.Id == t?.Model)">@m.Name</option>
+                }
+            </select>
+        </div>
+        @if (builtIn)
+        {
+            @* disabled selects are not posted; a built-in prompt keeps its dataset and output anyway *@
+            <input type="hidden" name="Dataset" value="@dataset" />
+            <input type="hidden" name="OutputKind" value="@kind" />
+        }
+        <div class="col-12">
+            <div class="notice mb-0"><b>ما يُرسل للنموذج</b><span id="datasetInfo"></span></div>
+        </div>
+
+        <div class="col-12">
+            <label class="form-label fw-semibold" for="SystemPrompt">دور النموذج</label>
+            <textarea class="form-control" id="SystemPrompt" name="SystemPrompt" rows="4" maxlength="4000" required
+                      placeholder="من هو النموذج، ولمن يكتب، وبأي أسلوب. مثال: أنت مستشار مالي أول في YelG Advisory تكتب للإدارة بالعربية المهنية الواضحة…">@t?.SystemPrompt</textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label fw-semibold" for="Instructions">التعليمات</label>
+            <textarea class="form-control" id="Instructions" name="Instructions" rows="12" maxlength="8000" required
+                      placeholder="المطلوب بالضبط، وشكل الرد، وما يجب تجنبه. مثال: اكتب ملخصًا من خمس نقاط لأهم المخاطر المالية لدى هذا العميل، ولكل نقطة السؤال الذي بُنيت عليه…">@t?.Instructions</textarea>
+            <div class="small text-secondary mt-1" id="kindHint"></div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mt-3">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" value="true" checked="@(t?.IsActive ?? true)" />
+            <label class="form-check-label" for="IsActive">مفعّل (يظهر في شاشة بياناته)</label>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-ghost" asp-action="Index">إلغاء</a>
+            <button type="submit" class="btn btn-primary">حفظ</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const dataset = document.getElementById('Dataset');
+            const kind = document.getElementById('OutputKind');
+            const info = document.getElementById('datasetInfo');
+            const hint = document.getElementById('kindHint');
+
+            function sync() {
+                const option = dataset.selectedOptions[0];
+                info.textContent = option.dataset.description;
+                // suggesting scope tasks needs the evaluation's data
+                const tasks = kind.querySelector('option[value=ScopeTasks]');
+                tasks.disabled = option.dataset.tasks !== '1';
+                if (tasks.disabled && kind.value === 'ScopeTasks') kind.value = 'Text';
+                hint.textContent = kind.value === 'ScopeTasks'
+                    ? 'شكل الرد ثابت في النظام (عنوان المهمة، السبب، خط الخدمة، التكرار، الأولوية، جهة التنفيذ)؛ لا تكتبيه في التعليمات. المهام تظهر كتوصيات يقبلها الـAdmin أو يرفضها.'
+                    : 'الرد نص حر يُحفظ مع السجل ويظهر في شاشته. حددي في التعليمات الطول والشكل المطلوب (نقاط، فقرات…).';
+            }
+            dataset.addEventListener('change', sync);
+            kind.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+}
