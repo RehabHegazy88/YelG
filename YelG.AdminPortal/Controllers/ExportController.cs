@@ -35,6 +35,10 @@ namespace YelG.AdminPortal.Controllers
         public async Task<IActionResult> ActivityLog([FromQuery] ActivityLogFilter filter, CancellationToken ct) =>
             Download(await _export.ExportActivityLogAsync(filter, ct));
 
+        [Authorize(Roles = AppRoles.Admin)]
+        public async Task<IActionResult> Attendance([FromQuery] AttendanceFilter filter, CancellationToken ct) =>
+            Download(await _export.ExportAttendanceAsync(filter, ct));
+
         private FileContentResult Download(ExportFile file) => File(file.Content, file.ContentType, file.FileName);
     }
 }

@@ -66,3 +66,6 @@
 
     window.yelg = { api, toast, setBusy };
 })();
+
+// On a phone the menu is a row that scrolls sideways: bring the current page's link into view.
+document.querySelector('.side-link.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });

@@ -1,0 +1,142 @@
+@model MyAttendance
+@{
+    ViewData["Title"] = "حضوري";
+    var open = Model.Open;
+    var month = Model.Month;
+    var previous = month.First.AddMonths(-1);
+    var next = month.First.AddMonths(1);
+    var monthName = System.Globalization.CultureInfo.GetCultureInfo("ar-EG").DateTimeFormat.GetMonthName(month.First.Month);
+}
+<div class="att-page">
+    <h2 class="page-title">حضوري</h2>
+    <p class="lead-text">سجّلي حضورك وانصرافك من أي مكان، وحددي جهة العمل أو المأمورية. الوقت يُؤخذ من النظام، والموقع يُسجَّل مع كل ضغطة.</p>
+
+    @if (Model.IncompleteBefore > 0)
+    {
+        <div class="notice warn"><b>فترات غير مكتملة</b><span>لديك @Model.IncompleteBefore فترة حضور سابقة بدون انصراف. اطلبي من الـAdmin تصحيحها.</span></div>
+    }
+
+    <section class="panel att-now @(open is not null ? "is-open" : "")" id="attendance" data-checked-in="@(open is not null ? "1" : "0")"
+             data-since="@open?.CheckInAt.ToUnixTimeMilliseconds()">
+        @if (open is not null)
+        {
+            <div class="att-state">
+                <span class="status ok">حاضر الآن</span>
+                <div class="att-place">@open.PlaceLabel</div>
+                <div class="att-since">منذ <b class="num">@Labels.Time(open.CheckInAt)</b> · <span class="num" id="attElapsed">@Labels.Duration(Model.Now - open.CheckInAt)</span> ساعة</div>
+                @if (open.Note.Length > 0)
+                {
+                    <div class="small text-secondary">@open.Note</div>
+                }
+            </div>
+            <button type="button" class="btn att-btn out" id="checkOut">تسجيل انصراف</button>
+        }
+        else
+        {
+            <form id="checkInForm" novalidate>
+                <fieldset class="att-places">
+                    <legend class="form-label fw-semibold">جهة العمل الآن</legend>
+                    @foreach (var place in Enum.GetValues<WorkPlaceKind>())
+                    {
+                        <label class="att-choice">
+                            <input type="radio" name="Place" value="@place" @(place == WorkPlaceKind.Office ? "checked" : "") />
+                            <span>@Labels.Of(place)</span>
+                        </label>
+                    }
+                </fieldset>
+
+                <div class="mb-3" data-for-place="@WorkPlaceKind.ClientCompany" hidden>
+                    <label class="form-label fw-semibold" for="attCompany">الشركة</label>
+                    <select class="form-select" id="attCompany" name="CompanyId">
+                        <option value="">اختاري الشركة…</option>
+                        @foreach (var company in Model.Companies)
+                        {
+                            <option value="@company.Id">@company.Name@(company.IsCurrentClient ? "" : " — تحت التقييم")</option>
+                        }
+                    </select>
+                    @if (Model.Companies.Count == 0)
+                    {
+                        <div class="form-text">لا توجد شركات مسجلة بعد. اختاري «مأمورية في جهة أخرى» واكتبي الاسم.</div>
+                    }
+                </div>
+
+                <div class="mb-3" data-for-place="@WorkPlaceKind.OtherDestination" hidden>
+                    <label class="form-label fw-semibold" for="attPlaceName">اسم الجهة</label>
+                    <input class="form-control" id="attPlaceName" name="PlaceName" maxlength="150" placeholder="مثل: بنك مصر — فرع المهندسين" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="attNote">ملاحظة <span class="fw-normal text-secondary">(اختياري)</span></label>
+                    <textarea class="form-control" id="attNote" name="Note" rows="2" maxlength="500"></textarea>
+                </div>
+
+                <button type="submit" class="btn att-btn in" id="checkIn">تسجيل حضور</button>
+            </form>
+        }
+        <p class="att-geo" id="attGeo" role="status" aria-live="polite">يُطلب منك السماح باستخدام الموقع عند التسجيل.</p>
+    </section>
+
+    @if (Model.TodayRecords.Count > 0)
+    {
+        <div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+            <h3 class="h6 mb-0">اليوم <span class="num text-secondary fw-normal">@Model.Today.ToString("yyyy-MM-dd")</span></h3>
+            <span class="small text-secondary">إجمالي العمل <b class="num">@Labels.Duration(Model.WorkedToday)</b></span>
+        </div>
+        <ul class="att-list">
+            @foreach (var record in Model.TodayRecords)
+            {
+                <li>
+                    <div><b>@record.PlaceLabel</b><div class="small text-secondary num">@Labels.Time(record.CheckInAt) – @(record.CheckOutAt is { } o ? Labels.Time(o) : "…")</div></div>
+                    <span class="@StatusCss.Of(record.State)">@Labels.Of(record.State)</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <div class="d-flex justify-content-between align-items-center gap-2 mt-4 mb-2 flex-wrap">
+        <h3 class="h6 mb-0">سجل @monthName <span class="num">@month.First.Year</span></h3>
+        <nav class="d-flex gap-2" aria-label="التنقل بين الشهور">
+            <a class="btn btn-ghost btn-sm" asp-action="Index" asp-route-year="@previous.Year" asp-route-month="@previous.Month">الشهر السابق</a>
+            @if (!month.IsCurrent)
+            {
+                <a class="btn btn-ghost btn-sm" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month">الشهر التالي</a>
+            }
+        </nav>
+    </div>
+    <div class="metrics">
+        <div class="metric"><div class="l">أيام الحضور</div><div class="v">@month.Days</div></div>
+        <div class="metric"><div class="l">ساعات العمل</div><div class="v">@Labels.Duration(month.Worked)</div></div>
+        <div class="metric"><div class="l">المأموريات</div><div class="v">@month.Assignments</div></div>
+        <div class="metric"><div class="l">فترات غير مكتملة</div><div class="v @(month.Incomplete > 0 ? "warn" : "")">@month.Incomplete</div></div>
+    </div>
+
+    @if (month.Records.Count == 0)
+    {
+        <div class="empty slim">لا يوجد حضور مسجل في هذا الشهر.</div>
+    }
+    else
+    {
+        <ul class="att-list">
+            @foreach (var record in month.Records)
+            {
+                <li>
+                    <div>
+                        <b>@record.PlaceLabel</b>
+                        <div class="small text-secondary"><span class="num">@record.WorkDay.ToString("yyyy-MM-dd")</span> · <span class="num">@Labels.Time(record.CheckInAt) – @(record.CheckOutAt is { } o ? Labels.Time(o) : "…")</span>@(record.IsCorrected ? " · مُصحَّح" : "")</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="num fw-bold">@Labels.Duration(record.Duration)</div>
+                        @if (record.State != AttendanceState.Closed)
+                        {
+                            <span class="@StatusCss.Of(record.State)">@Labels.Of(record.State)</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/attendance.js" asp-append-version="true"></script>
+}

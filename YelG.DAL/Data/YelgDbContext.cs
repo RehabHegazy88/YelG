@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using YelG.DAL.Access.Data;
 using YelG.Model.Ai;
+using YelG.Model.Attendance;
 using YelG.Model.Audit;
 using YelG.Model.Auth;
 using YelG.Model.Companies;
@@ -56,6 +57,9 @@ namespace YelG.DAL.Data
         public DbSet<ScopeSuggestion> ScopeSuggestions => Set<ScopeSuggestion>();
         public DbSet<AiSettings> AiSettings => Set<AiSettings>();
         public DbSet<PromptResult> PromptResults => Set<PromptResult>();
+
+        // Attendance: check-in / check-out from the phone, with the place of work
+        public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
 
         public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 

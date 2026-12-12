@@ -1,0 +1,83 @@
+@model AttendanceBoard
+@{
+    ViewData["Title"] = "لوحة اليوم";
+    var isToday = Model.Day == Model.Today;
+    string Label(BoardStatus status) => status switch
+    {
+        BoardStatus.Present => "حاضر الآن",
+        BoardStatus.Left => "انصرف",
+        BoardStatus.Incomplete => "غير مكتمل",
+        _ => isToday ? "لم يسجّل بعد" : "لم يحضر"
+    };
+}
+<div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+    <div>
+        <h2 class="page-title">لوحة الحضور</h2>
+        <p class="lead-text">من حضر، وأين يعمل، ومنذ متى، ومن لم يسجّل بعد. اضغطي «الخريطة» لرؤية الموقع الذي سُجّل منه الحضور أو الانصراف.</p>
+    </div>
+    <form method="get" asp-action="Board" class="d-flex gap-2 align-items-end">
+        <div>
+            <label class="form-label small fw-semibold" for="day">اليوم</label>
+            <input class="form-control num" type="date" id="day" name="day" value="@Model.Day.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")"
+                   onchange="this.form.submit()" />
+        </div>
+        @if (!isToday)
+        {
+            <a class="btn btn-ghost" asp-action="Board">اليوم</a>
+        }
+    </form>
+</div>
+
+<div class="metrics">
+    <div class="metric"><div class="l">الموظفون</div><div class="v">@Model.Staff</div></div>
+    <div class="metric"><div class="l">@(isToday ? "حاضرون الآن" : "ما زال حضورهم مفتوحًا")</div><div class="v">@Model.Present</div></div>
+    <div class="metric"><div class="l">منهم في مأمورية</div><div class="v">@Model.OnAssignment</div></div>
+    <div class="metric"><div class="l">@(isToday ? "لم يسجّلوا بعد" : "لم يحضروا")</div><div class="v @(Model.NotYet > 0 ? "warn" : "")">@Model.NotYet</div></div>
+</div>
+
+<div class="d-flex justify-content-end mb-2 small text-secondary">الأوقات بتوقيت القاهرة</div>
+<div class="table-wrap">
+    <table class="table-y">
+        <thead><tr><th>الموظف</th><th>جهة العمل</th><th>الحضور</th><th>الانصراف</th><th>الساعات</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                if (row.Records.Count == 0)
+                {
+                    <tr>
+                        <td class="fw-semibold text-nowrap">@row.UserName</td>
+                        <td class="text-secondary" colspan="4">—</td>
+                        <td><span class="@StatusCss.Of(row.Status)">@Label(row.Status)</span></td>
+                        <td></td>
+                    </tr>
+                }
+                for (var i = 0; i < row.Records.Count; i++)
+                {
+                    var record = row.Records[i];
+                    <tr>
+                        @if (i == 0)
+                        {
+                            <td class="fw-semibold text-nowrap" rowspan="@row.Records.Count">
+                                <a class="text-decoration-none" asp-action="Report" asp-route-UserId="@row.UserId">@row.UserName</a>
+                                @if (row.Records.Count > 1)
+                                {
+                                    <div class="small text-secondary fw-normal">الإجمالي <span class="num">@Labels.Duration(row.Worked)</span></div>
+                                }
+                            </td>
+                        }
+                        <td style="min-width:200px">
+                            @record.PlaceLabel
+                            @if (record.Note.Length > 0)
+                            {
+                                <div class="small text-secondary">@record.Note</div>
+                            }
+                        </td>
+                        <partial name="_Period" model="record" />
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_CorrectModal" />

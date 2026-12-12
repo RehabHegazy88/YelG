@@ -24,5 +24,8 @@ namespace YelG.BLL.Services.Exports
 
         /// <summary>Admin: activity log rows matching the screen's filters (newest first, capped at <see cref="ExcelExportService.MaxLogRows"/>).</summary>
         Task<ExportFile> ExportActivityLogAsync(ActivityLogFilter filter, CancellationToken ct = default);
+
+        /// <summary>Admin: attendance of a range of days - totals per employee and every period.</summary>
+        Task<ExportFile> ExportAttendanceAsync(AttendanceFilter filter, CancellationToken ct = default);
     }
 }

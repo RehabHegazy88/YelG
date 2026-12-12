@@ -12,13 +12,14 @@ namespace YelG.BLL.Common
         public const string QuestionBank = "بنك الأسئلة";
         public const string TaskLibrary = "مكتبة المهام";
         public const string Users = "المستخدمون";
-        public const string Exports = "التصدير";
+        public const string Attendance = "الحضور";
+        public const string Exports ="التصدير";
         public const string Ai = "الذكاء الاصطناعي";
         public const string System = "النظام";
 
         public static IReadOnlyList<string> Groups { get; } = new[]
         {
-            Login, Evaluations, Companies, Scope, QuestionBank, TaskLibrary, Users, Exports, Ai, System
+            Login, Evaluations, Companies, Scope, QuestionBank, TaskLibrary, Users, Attendance, Exports, Ai, System
         };
 
         public static IReadOnlyList<ActionInfo> All { get; } = new ActionInfo[]
@@ -80,6 +81,10 @@ namespace YelG.BLL.Common
             new("PASSWORD_RESET", "إعادة تعيين كلمة مرور", Users),
             new("PASSWORD_CHANGED", "تغيير كلمة المرور", Users),
             new("PASSWORD_CHANGE_FAILED", "محاولة تغيير كلمة مرور فاشلة", Users),
+
+            new("ATTENDANCE_CHECK_IN", "تسجيل حضور", Attendance),
+            new("ATTENDANCE_CHECK_OUT", "تسجيل انصراف", Attendance),
+            new("ATTENDANCE_CORRECTED", "تصحيح حضور", Attendance),
 
             new("EXPORT_EXCEL", "تصدير Excel", Exports),
 

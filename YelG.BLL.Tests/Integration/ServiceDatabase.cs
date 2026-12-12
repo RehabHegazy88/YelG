@@ -198,6 +198,7 @@ namespace YelG.BLL.Tests.Integration
         public Session(ServiceDatabase database, TestUser user)
         {
             Context = database.NewContext(user);
+            _user = user;
             var clock = TimeProvider.System;
             var unitOfWork = new UnitOfWork(Context);
             var evaluations = new EvaluationRepository(Context);
@@ -210,7 +211,8 @@ namespace YelG.BLL.Tests.Integration
             Scope = new ScopeService(evaluations, questionBank, new ScopeRepository(Context), log, unitOfWork, user);
             QuestionBank = new QuestionBankAdminService(questionBank, log, unitOfWork, user, clock);
             TaskLibrary = new TaskLibraryAdminService(new ScopeRepository(Context), questionBank, log, unitOfWork, user, clock);
-            Exports = new ExcelExportService(evaluations, questionBank, new ScopeRepository(Context), log, new UserRepository(Context), unitOfWork, user, clock);
+            Attendance = AttendanceAt(clock);
+            Exports = new ExcelExportService(evaluations, questionBank, new ScopeRepository(Context), log, new UserRepository(Context), Attendance, unitOfWork, user, clock);
             ActivityLog = new ActivityLogService(log, new UserRepository(Context), user, clock);
             CompanyFiles = new CompanyFileService(new CompanyFileRepository(Context), Evaluations, database.Files, database.Mailer, log, unitOfWork, user, clock);
 
@@ -227,6 +229,15 @@ namespace YelG.BLL.Tests.Integration
                 log, unitOfWork, user, clock);
             Advisor = new ScopeAdvisorService(Prompts, prompts, Evaluations, evaluationData, log, unitOfWork, user, clock);
         }
+
+        private readonly TestUser _user;
+
+        public YelG.BLL.Services.Attendance.IAttendanceService Attendance { get; }
+
+        /// <summary>The attendance service of this request with its own clock, to act at a chosen moment.</summary>
+        public YelG.BLL.Services.Attendance.IAttendanceService AttendanceAt(TimeProvider clock) =>
+            new YelG.BLL.Services.Attendance.AttendanceService(new YelG.BLL.Repository.Attendance.AttendanceRepository(Context),
+                new ActivityLogRepository(Context, _user, clock), new UnitOfWork(Context), _user, clock);
 
         public ICompanyFileService CompanyFiles { get; }
         public IEvaluationInsightsService Insights { get; }

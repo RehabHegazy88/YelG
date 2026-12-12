@@ -15,6 +15,7 @@
         "Companies" or "CompanyFile" => "الشركات",
         "Evaluations" or "Scope" => "التقييم",
         "Users" => "الفريق",
+        "Attendance" => "الحضور",
         "QuestionBank" or "TaskLibrary" or "Prompts" or "ActivityLog" => "الإعدادات",
         "ClientPortal" => "بوابة العميل",
         "Account" => "حسابي",
@@ -78,6 +79,22 @@
                     <a class="@On(controller == "Evaluations" && action == "All")" asp-controller="Evaluations" asp-action="All">
                         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>النتائج والاعتماد</span>
                         @await Component.InvokeAsync("NavCounts", new { approvals = true })
+                    </a>
+                }
+            </div>
+
+            <div class="nav-group">
+                <p class="nav-label">الحضور</p>
+                <a class="@On(controller == "Attendance" && action == "Index")" asp-controller="Attendance" asp-action="Index">
+                    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg><span>حضوري</span>
+                </a>
+                @if (isAdmin)
+                {
+                    <a class="@On(controller == "Attendance" && action == "Board")" asp-controller="Attendance" asp-action="Board">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M9 5v14"/></svg><span>لوحة اليوم</span>
+                    </a>
+                    <a class="@On(controller == "Attendance" && action == "Report")" asp-controller="Attendance" asp-action="Report">
+                        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>تقرير الحضور</span>
                     </a>
                 }
             </div>

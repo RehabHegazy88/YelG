@@ -33,6 +33,7 @@ namespace YelG.BLL
             services.AddScoped<IScopeRepository, ScopeRepository>();
             services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
             services.AddScoped<IPromptRepository, PromptRepository>();
+            services.AddScoped<IAttendanceRepository, YelG.BLL.Repository.Attendance.AttendanceRepository>();
 
             // Services
             services.AddScoped<IEvaluationScoringService, EvaluationScoringService>();
@@ -56,6 +57,7 @@ namespace YelG.BLL
             services.AddScoped<IPromptDataset, CompanyDataset>();
             services.AddScoped<IPromptService, PromptService>();
             services.AddScoped<IScopeAdvisorService, ScopeAdvisorService>();
+            services.AddScoped<YelG.BLL.Services.Attendance.IAttendanceService, YelG.BLL.Services.Attendance.AttendanceService>();
 
             return services;
         }

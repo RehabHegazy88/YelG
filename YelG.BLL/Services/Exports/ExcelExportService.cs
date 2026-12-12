@@ -27,6 +27,7 @@ namespace YelG.BLL.Services.Exports
         private readonly IScopeRepository _scope;
         private readonly IActivityLogRepository _log;
         private readonly IUserRepository _users;
+        private readonly YelG.BLL.Services.Attendance.IAttendanceService _attendance;
         private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUser _currentUser;
         private readonly TimeProvider _clock;
@@ -37,6 +38,7 @@ namespace YelG.BLL.Services.Exports
             IScopeRepository scope,
             IActivityLogRepository log,
             IUserRepository users,
+            YelG.BLL.Services.Attendance.IAttendanceService attendance,
             IUnitOfWork unitOfWork,
             ICurrentUser currentUser,
             TimeProvider clock)
@@ -46,6 +48,7 @@ namespace YelG.BLL.Services.Exports
             _scope = scope;
             _log = log;
             _users = users;
+            _attendance = attendance;
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _clock = clock;
@@ -344,6 +347,34 @@ namespace YelG.BLL.Services.Exports
                 ? $"تصدير سجل النشاط: أحدث {rows.Count} من {total} عملية"
                 : $"تصدير سجل النشاط: {rows.Count} عملية";
             return await FinishAsync(book, "YelG-Activity-Log", details, ct);
+        }
+
+        public async Task<ExportFile> ExportAttendanceAsync(AttendanceFilter filter, CancellationToken ct = default)
+        {
+            var report = await _attendance.GetReportAsync(filter, ct);   // Admins only
+
+            using var book = new WorkbookBuilder()
+                .AddSheet("ملخص الموظفين", new Column[]
+                {
+                    new("الموظف"), new("أيام الحضور"), new("ساعات العمل", Hours), new("المأموريات"), new("فترات غير مكتملة")
+                }, report.Summary.Select(s => new object?[]
+                {
+                    s.UserName, s.Days, Math.Round(s.Worked.TotalHours, 2), s.Assignments, s.Incomplete
+                }))
+                .AddSheet("سجل الحضور", new Column[]
+                {
+                    new("اليوم", DateFormat), new("الموظف"), new("جهة العمل"), new("الحضور", DateTimeFormat), new("الانصراف", DateTimeFormat),
+                    new("الساعات", Hours), new("الحالة"), new("موقع الحضور"), new("موقع الانصراف"), new("ملاحظة", Wrap: true),
+                    new("سبب التصحيح", Wrap: true)
+                }, report.Records.OrderBy(r => r.CheckInAt).Select(r => new object?[]
+                {
+                    r.WorkDay, r.UserName, r.PlaceLabel, Labels.ToCairo(r.CheckInAt), Cairo(r.CheckOutAt),
+                    r.Duration is { } d ? Math.Round(d.TotalHours, 2) : null, Labels.Of(r.State),
+                    Labels.MapLink(r.CheckInLocation), Labels.MapLink(r.CheckOutLocation), r.Note, r.CorrectionReason
+                }));
+
+            return await FinishAsync(book, "YelG-Attendance",
+                $"تصدير الحضور من {report.From:yyyy-MM-dd} إلى {report.To:yyyy-MM-dd}: {report.Records.Count} فترة", ct);
         }
 
         private async Task<List<Evaluation>> VisibleEvaluationsAsync(CancellationToken ct)

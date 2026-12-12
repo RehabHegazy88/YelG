@@ -419,3 +419,41 @@ h1, h2, h3, h4, h5 { font-family: var(--font-display); font-weight: 700; color: 
 .scope-why .who { color: var(--blue-700); font-weight: 600; }
 .scope-task.is-out h4 { text-decoration: line-through; color: var(--color-text-3); }
 .scope-task.is-out .scope-hours { color: var(--color-text-3); text-decoration: line-through; }
+
+/* ---------------- attendance ---------------- */
+.att-page { max-width: 720px; }
+.att-now { display: flex; flex-direction: column; gap: 14px; border-top: 4px solid var(--blue-600); }
+.att-now.is-open { border-top-color: var(--ok); }
+.att-state { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.att-place { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--blue-900); }
+.att-since { color: var(--color-text-2); font-size: 14px; }
+.att-btn { width: 100%; min-height: 60px; font-size: 18px; font-weight: 700; border-radius: var(--radius-lg); color: #fff; border: 0; }
+.att-btn.in { background: var(--blue-600); }
+.att-btn.in:hover, .att-btn.in:focus-visible { background: var(--blue-700); color: #fff; }
+.att-btn.out { background: var(--bad); }
+.att-btn.out:hover, .att-btn.out:focus-visible { background: #8E1E18; color: #fff; }
+.att-btn:disabled { background: var(--neutral-400); color: #fff; }
+.att-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; padding: 0; border: 0; }
+.att-places legend { grid-column: 1 / -1; float: none; font-size: 15px; margin-bottom: 0; }
+.att-choice { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 56px; padding: 8px 10px;
+  border: 1.5px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface); font-weight: 600; font-size: 14px; cursor: pointer; }
+.att-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.att-choice:has(input:checked) { border-color: var(--blue-600); background: var(--blue-50); color: var(--blue-800); box-shadow: inset 0 0 0 1px var(--blue-600); }
+.att-choice:has(input:focus-visible) { outline: 3px solid var(--blue-600); outline-offset: 2px; }
+.att-geo { margin: 0; font-size: 12.5px; color: var(--color-text-3); text-align: center; }
+.att-geo.bad { color: var(--bad); font-weight: 600; }
+.att-list { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.att-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--color-border); font-size: 14px; }
+.att-list li:last-child { border-bottom: 0; }
+.att-map { font-family: var(--font-body); font-size: 11.5px; margin-inline-start: 6px; }
+
+/* Phones and small tablets: the menu is one row that scrolls sideways, so the page starts right under it. */
+@media (max-width: 980px) {
+  .app-sidebar { padding: 10px 12px; }
+  .side-nav { flex-direction: row; flex-wrap: nowrap; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .side-nav::-webkit-scrollbar { display: none; }
+  .nav-group { display: contents; }
+  .side-link { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--color-border); border-radius: 999px; padding: 6px 14px; }
+  .side-link.active { border-color: var(--blue-300); }
+  .att-page { max-width: none; }
+}

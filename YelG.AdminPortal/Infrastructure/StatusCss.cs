@@ -22,6 +22,21 @@ namespace YelG.AdminPortal.Infrastructure
             _ => "status"
         };
 
+        public static string Of(AttendanceState state) => state switch
+        {
+            AttendanceState.Open => "status ok",
+            AttendanceState.Incomplete => "status back",
+            _ => "status"
+        };
+
+        public static string Of(YelG.BLL.ViewModel.BoardStatus status) => status switch
+        {
+            YelG.BLL.ViewModel.BoardStatus.Present => "status ok",
+            YelG.BLL.ViewModel.BoardStatus.Incomplete => "status back",
+            YelG.BLL.ViewModel.BoardStatus.NotYet => "status wait",
+            _ => "status"
+        };
+
         public static string Of(TaskPriority priority) => priority switch
         {
             TaskPriority.High => "scope-priority high",
