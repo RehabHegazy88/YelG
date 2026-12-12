@@ -64,8 +64,11 @@
       if (national.charAt(0) === '0') national = national.slice(1);
       return national.charAt(0) === '1' ? mobile(national) : national.length >= 8 && national.length <= 10;
     }
-    if (!international && digits.slice(0, 2) === '01') return mobile(digits.slice(1));
-    return true;
+    if (international) return true;
+    /* without a country code the number has to be Egyptian, written the local way (010…, 02…, 03…) */
+    if (digits.charAt(0) !== '0') return false;
+    if (digits.slice(0, 2) === '01') return mobile(digits.slice(1));
+    return digits.length === 9 || digits.length === 10;
   }
 
   /* Scrolls to a section and moves focus there (after the DOM update), as the prototype's goTo(). */

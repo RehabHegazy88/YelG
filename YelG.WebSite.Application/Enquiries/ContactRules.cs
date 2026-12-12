@@ -6,7 +6,8 @@ namespace YelG.WebSite.Application.Enquiries
     /// What counts as a real email address and phone number on the public forms (consultation and job
     /// application). Stricter than "looks like an address": placeholder and throwaway addresses, mistyped mail
     /// domains and made-up numbers (0000…, 1234…) are refused. A number may be from any country: with a + (or 00)
-    /// it has to start with a real country code; written the Egyptian way (01…) it must be a real mobile.
+    /// it has to start with a real country code; without one it must be Egyptian, written the local way (0…), and a
+    /// number starting 01 must be a real mobile.
     /// The page script (site.js: validEmail, validPhone) applies the same rules.
     /// </summary>
     public static partial class ContactRules
@@ -45,9 +46,12 @@ namespace YelG.WebSite.Application.Enquiries
                 if (national.StartsWith('0')) national = national[1..];
                 return national.StartsWith('1') ? IsEgyptianMobile(national) : national.Length is >= 8 and <= 10;
             }
-            // written the local way: 010 0667 7363
-            if (!international && digits.StartsWith("01", StringComparison.Ordinal)) return IsEgyptianMobile(digits[1..]);
-            return true;
+            if (international) return true;
+            // Without a country code the number has to be Egyptian, written the local way: a mobile (010 0667 7363) or the
+            // area code and the number (02 2735 1234, 03 485 1234). Anything else (8054002077) needs its country code.
+            if (digits[0] != '0') return false;
+            if (digits.StartsWith("01", StringComparison.Ordinal)) return IsEgyptianMobile(digits[1..]);
+            return digits.Length is 9 or 10;
         }
 
         /// <summary>How many leading digits are the country calling code (1 to 3), or 0 when there is no such code.</summary>

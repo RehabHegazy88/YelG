@@ -73,6 +73,13 @@ namespace YelG.WebSite.Tests
         [InlineData("+44 20 7946 0958", true)]
         [InlineData("00971 4 123 9876", true)]
         [InlineData("0501239876", true)]                // written the local way, not an Egyptian mobile
+        [InlineData("02 2735 1234", true)]              // Egyptian landlines, the local way
+        [InlineData("03 485 1234", true)]
+        [InlineData("+1 805 400 2077", true)]           // a US number with its code ...
+        [InlineData("8054002077", false)]               // ... and without it (a real spam enquiry)
+        [InlineData("805 400 2077", false)]
+        [InlineData("971501239876", false)]             // a country code without the + or 00
+        [InlineData("02 2735 12", false)]               // a landline too short
         [InlineData("+999 50 123 9876", false)]         // no such country code
         [InlineData("+0 50 123 9876", false)]
         [InlineData("+1 415 555 267", false)]           // North America is ten digits after the 1
